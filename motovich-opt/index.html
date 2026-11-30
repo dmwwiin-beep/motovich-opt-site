@@ -94,7 +94,7 @@ const BUILTIN_CATALOG=[{"id":"00146","sku":"00146","name":"AirPods Pro 2 bluetru
 const CATALOG_VERSION="motovich-catalog-reset-v2-20261130";
 
 let db={products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{business:"MOTOVICH OPT"}},page="invoices",draft=[];
-function save(){localStorage.setItem(KEY,JSON.stringify(db));if(window.moCloudReady)scheduleCloudSave()}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));if(moCloudReady)scheduleCloudSave()}
 
 /* Cloud persistence: one private JSON state row per authenticated owner */
 const MO_SUPABASE_URL="https://yldorepyptrjrlldirnr.supabase.co";
@@ -514,6 +514,6 @@ function boot(){
 }
 boot();
 initCloud().catch(e=>{console.error("Cloud init",e);cloudSetStatus("Ошибка подключения")});
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261130-20").catch(()=>{}));
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261130-21").catch(()=>{}));
 })();
 </script></body></html>
