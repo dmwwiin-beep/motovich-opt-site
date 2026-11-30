@@ -112,3 +112,42 @@ jobs:
           else
             echo "::warning title=TWA release blocker::Root Digital Asset Links is not publicly available at https://dmwwiin-beep.github.io/.well-known/assetlinks.json (HTTP $status). This does not break the web PWA, but the verified full-screen TWA release requires a root-site repository or a custom domain."
           fi
+      - name: Verify published MOTOVICH OPT catalog
+        if: ${{ github.event_name == 'workflow_run' }}
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const base = 'https://dmwwiin-beep.github.io/motovich-opt-site/motovich-opt';
+          async function get(path) {
+            let last;
+            for (let i = 0; i < 10; i++) {
+              try {
+                const r = await fetch(base + '/' + path + '?verify=' + Date.now(), {
+                  cache: 'no-store',
+                  signal: AbortSignal.timeout(12000),
+                });
+                if (r.ok) return await r.text();
+                last = new Error(path + ' returned HTTP ' + r.status);
+              } catch (e) { last = e; }
+              await new Promise(resolve => setTimeout(resolve, 3000));
+            }
+            throw last || new Error('Unable to fetch ' + path);
+          }
+          (async () => {
+            const [html, raw] = await Promise.all([
+              get('cashier-short.html'),
+              get('catalog.json'),
+            ]);
+            const catalog = JSON.parse(raw);
+            assert.equal(catalog.length, 70, 'published catalog must contain exactly 70 products');
+            assert.ok(html.includes('motovich-catalog-reset-v2-20261130'), 'new catalog reset version is missing from published page');
+            assert.ok(html.includes('motovichOptAccountingV2'), 'new isolated local database key is missing');
+            assert.ok(html.includes('const BUILTIN_CATALOG='), 'catalog must be embedded in the app');
+            assert.ok(!catalog.some(p => /pioneer/i.test(p.name)), 'old Pioneer products must not be in the new catalog');
+            assert.ok(catalog.every(p => Number(p.purchasePrice) > 0 && Number(p.sellPrice) > 0), 'all products must have purchase and sale prices');
+            console.log('Published MOTOVICH OPT catalog verified:', catalog.length, 'products; purchase/sale prices present; legacy Pioneer products absent.');
+          })().catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE
