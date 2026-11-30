@@ -128,13 +128,13 @@ function cloudSetStatus(text){const e=document.getElementById("cloudStatus");if(
 async function cloudLoadOrSeed(user){
  moCloudUser=user;cloudSetStatus("Синхронизация…");
  const {data,error}=await moSupabase.from("mo_app_state").select("state").eq("user_id",user.id).maybeSingle();
- if(error){document.getElementById("moAuthError")&&(document.getElementById("moAuthError").textContent="Не удалось прочитать облачные данные: "+error.message);cloudSetStatus("Ошибка облака");return}
+ if(error){document.getElementById("moAuthError")&&(document.getElementById("moAuthError").textContent="Не удалось прочитать облачные данные: "+error.message);cloudSetStatus("Ошибка облака: "+error.message);return}
  if(data&&data.state&&typeof data.state==="object"){
   db=Object.assign({products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{}},data.state);
   normalizeDatabase();localStorage.setItem(KEY,JSON.stringify(db));render();
  }else{
   const {error:upErr}=await moSupabase.from("mo_app_state").upsert({user_id:user.id,state:db,updated_at:new Date().toISOString()},{onConflict:"user_id"});
-  if(upErr){document.getElementById("moAuthError")&&(document.getElementById("moAuthError").textContent="Не удалось сохранить начальные данные: "+upErr.message);cloudSetStatus("Ошибка облака");return}
+  if(upErr){document.getElementById("moAuthError")&&(document.getElementById("moAuthError").textContent="Не удалось сохранить начальные данные: "+upErr.message);cloudSetStatus("Ошибка облака: "+upErr.message);return}
  }
  moCloudReady=true;document.getElementById("moCloudAuth")?.remove();cloudSetStatus("Облако подключено");
 }
@@ -149,7 +149,7 @@ async function cloudSaveNow(){
   const {error}=await moSupabase.from("mo_app_state").upsert({user_id:moCloudUser.id,state:db,updated_at:new Date().toISOString()},{onConflict:"user_id"});
   if(error)throw error;
   cloudSetStatus("Облако синхронизировано");
- }catch(e){console.error("MOTOVICH cloud save",e);cloudSetStatus("Нет синхронизации")}
+ }catch(e){console.error("MOTOVICH cloud save",e);cloudSetStatus("Ошибка облака: "+(e?.message||String(e)).slice(0,100))}
  finally{moCloudBusy=false}
 }
 async function initCloud(){
