@@ -1,4 +1,4 @@
-const CACHE="motovich-opt-accounting-v15";
+const CACHE="motovich-opt-accounting-v16";
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(["./","./index.html","./cashier.html","./cashier-short.html","./manifest.webmanifest","./catalog.json"])).then(()=>self.skipWaiting()));
 });
@@ -15,9 +15,9 @@ self.addEventListener("fetch",event=>{
     }).catch(()=>caches.match(event.request).then(hit=>hit||caches.match("./cashier.html")||caches.match("./index.html"))));
     return;
   }
-  event.respondWith(caches.match(event.request).then(hit=>hit||fetch(event.request).then(response=>{
+  event.respondWith(fetch(event.request,{cache:"no-store"}).then(response=>{
     const copy=response.clone();
     caches.open(CACHE).then(cache=>cache.put(event.request,copy));
     return response;
-  })));
+  }).catch(()=>caches.match(event.request)));
 });
