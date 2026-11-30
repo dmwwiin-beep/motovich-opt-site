@@ -113,7 +113,6 @@ jobs:
             echo "::warning title=TWA release blocker::Root Digital Asset Links is not publicly available at https://dmwwiin-beep.github.io/.well-known/assetlinks.json (HTTP $status). This does not break the web PWA, but the verified full-screen TWA release requires a root-site repository or a custom domain."
           fi
       - name: Verify published MOTOVICH OPT catalog
-        if: ${{ github.event_name == 'workflow_run' }}
         
         run: |
           node <<'NODE'
@@ -135,10 +134,12 @@ jobs:
             throw last || new Error('Unable to fetch ' + path);
           }
           (async () => {
-            const [html, raw] = await Promise.all([
-              get('cashier-v2.html'),
-              get('catalog.json'),
-            ]);
+            let html = await get('cashier-v3.html');
+            for (let attempt = 0; attempt < 30 && !/\\nboot\\(\\);/.test(html); attempt++) {
+              await new Promise(resolve => setTimeout(resolve, 3000));
+              html = await get('cashier-v3.html');
+            }
+            const raw = await get('catalog.json');
             const catalog = JSON.parse(raw);
             assert.equal(catalog.length, 70, 'published catalog must contain exactly 70 products');
             assert.ok(html.includes('motovich-catalog-reset-v2-20261130'), 'new catalog reset version is missing from published page');
