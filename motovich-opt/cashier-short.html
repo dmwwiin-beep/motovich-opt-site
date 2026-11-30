@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#11131a"><title>MOTOVICH OPT — касса</title><link rel="manifest" href="manifest.webmanifest"><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#0e1016;--panel:#171a23;--panel2:#202432;--line:#2b3040;--muted:#929bad;--text:#f4f6fb;--accent:#a78bfa;--green:#48d6a0;--red:#ff7584;--amber:#f5bd62}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0}.app{min-height:100vh;display:grid;grid-template-columns:238px 1fr}.side{background:#12151d;border-right:1px solid var(--line);padding:24px 15px;display:flex;flex-direction:column;gap:22px}.brand{display:flex;align-items:center;gap:11px;padding:0 8px}.mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#a78bfa,#6d4bd4);display:grid;place-items:center;font-weight:900;font-size:19px}.brand b{font-size:15px;letter-spacing:.5px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.2px;margin-top:2px}.navlabel{color:#697184;text-transform:uppercase;font-size:10px;letter-spacing:1.5px;padding:0 12px}.nav{display:grid;gap:5px}.nav button{width:100%;text-align:left;color:#b6bdcc;background:transparent;padding:11px 12px;border-radius:10px;display:flex;gap:12px;align-items:center}.nav button:hover,.nav button.active{background:#252437;color:white}.nav button.active{box-shadow:inset 3px 0 var(--accent)}.nav i{font-style:normal;width:18px;text-align:center}.sidefoot{margin-top:auto;color:var(--muted);font-size:11px;padding:10px}.main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;background:#0e1016ed;backdrop-filter:blur(14px);z-index:5}.crumb{color:var(--muted);font-size:11px}.status{border:1px solid var(--line);padding:7px 10px;border-radius:30px;color:var(--amber);font-size:11px}.avatar{width:34px;height:34px;border-radius:50%;background:#30284a;display:grid;place-items:center;color:#d9ccff;font-weight:700}.content{max-width:1440px;margin:auto;padding:28px 30px 60px}.pagehead{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:22px}.pagehead h1{font-size:25px;margin:0 0 5px}.pagehead p{margin:0;color:var(--muted)}.actions{display:flex;gap:9px;flex-wrap:wrap}.btn{background:var(--accent);color:#171320;padding:10px 15px;border-radius:9px;font-weight:700}.btn.secondary{background:#272c39;color:#e6e9f2;border:1px solid var(--line)}.btn.ghost{background:transparent;color:#c7cddd;border:1px solid var(--line)}.btn.danger{background:#48252d;color:#ffb5bd}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:17px}.metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}.metric{padding:17px}.metric .label{color:var(--muted);font-size:12px}.metric strong{display:block;font-size:23px;margin:8px 0 3px;letter-spacing:-.5px}.metric small{color:var(--muted);font-size:11px}.positive{color:var(--green)!important}.negative{color:var(--red)!important}.grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:15px}.panel{padding:17px;margin-bottom:15px;min-width:0}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.panelhead h3{margin:0;font-size:15px}.panelhead span{color:var(--muted);font-size:11px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th{text-align:left;color:#8e97a8;font-size:11px;padding:10px;border-bottom:1px solid var(--line)}td{padding:11px 10px;border-bottom:1px solid #252a35;font-size:12px}tr:last-child td{border-bottom:0}.muted{color:var(--muted)}.pill{display:inline-flex;padding:4px 8px;border-radius:20px;font-size:10px;background:#282c38;color:#bfc7d6}.pill.green{background:#173b33;color:#74e0b7}.pill.yellow{background:#45371f;color:#f5cb7c}.pill.red{background:#45242b;color:#ff9eaa}.searchrow{display:flex;gap:9px;margin-bottom:13px;flex-wrap:wrap}.field{background:#10131a;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px 12px;min-width:0}.field:focus{outline:1px solid var(--accent);border-color:var(--accent)}.search{flex:1;min-width:180px}.empty{padding:28px;text-align:center;color:var(--muted)}.notice{padding:12px 14px;background:#29243a;border:1px solid #463b63;color:#d8cdf8;border-radius:10px;font-size:12px;margin-bottom:15px}.modalback{position:fixed;inset:0;background:#05060acc;display:grid;place-items:center;padding:16px;z-index:20}.modal{width:min(740px,100%);max-height:90vh;overflow:auto;background:#181b25;border:1px solid #34394a;border-radius:16px;padding:21px}.modal h2{margin:0 0 17px;font-size:20px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.formgroup{display:grid;gap:6px}.formgroup label{font-size:11px;color:var(--muted)}.formgroup input,.formgroup select{width:100%}.formgroup.full{grid-column:1/-1}.modalfoot{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}.lineitem{display:grid;grid-template-columns:minmax(0,1fr) 70px 100px 32px;gap:7px;margin:8px 0}.lineitem select,.lineitem input{width:100%;min-width:0}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#262b37;border:1px solid #464d5f;padding:11px 16px;border-radius:10px;z-index:40;box-shadow:0 8px 30px #0007}.chartbars{display:flex;align-items:end;gap:8px;height:125px;padding-top:10px}.barcol{flex:1;display:grid;gap:7px;justify-items:center;height:100%;align-content:end}.bar{width:100%;max-width:38px;background:linear-gradient(180deg,#b49aff,#7254c6);border-radius:6px 6px 2px 2px;min-height:3px}.barcol small{font-size:10px;color:var(--muted)}.mobilebar{display:none}
+@media(max-width:950px){.app{grid-template-columns:1fr}.side{display:none}.mobilebar{display:flex;position:fixed;bottom:0;left:0;right:0;background:#141720;border-top:1px solid var(--line);z-index:10;justify-content:space-around;padding:7px 4px calc(7px + env(safe-area-inset-bottom))}.mobilebar button{background:transparent;color:#929bad;font-size:10px;display:grid;justify-items:center;gap:3px;padding:5px}.mobilebar button.active{color:#d5c7ff}.mobilebar i{font-size:18px;font-style:normal}.topbar{padding:0 16px;height:62px}.content{padding:20px 15px 95px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:13px}.metric strong{font-size:19px}.grid2{grid-template-columns:1fr}.pagehead{flex-direction:column}.pagehead h1{font-size:22px}}
+@media(max-width:520px){.formgrid{grid-template-columns:1fr}.formgroup.full{grid-column:auto}.lineitem{grid-template-columns:minmax(0,1fr) 58px 82px 28px}.modal{padding:15px}.topright .status{display:none}}
+
+/* POS-style invoice creation screen inspired by a mobile cash register */
+.pos-backdrop{position:fixed;inset:0;background:#08090dcc;z-index:30;display:flex;justify-content:center;align-items:stretch;padding:0}
+.pos-screen{width:min(1120px,100%);height:100dvh;background:#f7f8fa;color:#15171c;display:flex;flex-direction:column;overflow:hidden}
+.pos-head{height:66px;flex:0 0 66px;background:#fff;border-bottom:1px solid #e4e6eb;display:flex;align-items:center;gap:14px;padding:0 18px}
+.pos-head>div{display:grid;gap:1px;flex:1}.pos-head b{font-size:18px}.pos-head small{font-size:11px;color:#8b919d}
+.pos-back,.pos-close{width:38px;height:38px;border-radius:11px;background:#f0f1f4;color:#292d35;font-size:25px;display:grid;place-items:center}.pos-close{font-size:17px}
+.pos-total{background:#fff;margin:12px 14px 0;border:1px solid #e5e7eb;border-radius:13px;padding:13px 17px;display:flex;align-items:center;gap:15px}
+.pos-total small{color:#8b919d}.pos-total strong{font-size:29px;letter-spacing:-.7px}.pos-total span{margin-left:auto;color:#8b919d;font-size:12px}
+.pos-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px 0}.pos-meta label,.pos-note{display:grid;gap:5px;font-size:11px;color:#737b89;font-weight:650}.pos-meta .field,.pos-note .field{background:#fff;border:1px solid #dfe3e9;color:#171a20;border-radius:9px;min-height:42px}
+.pos-search{margin:12px 14px 8px;background:#fff;border:1px solid #dfe3e9;border-radius:11px;display:flex;align-items:center;padding:0 12px;gap:9px;color:#9299a5;font-size:23px}.pos-search input{border:0!important;outline:0!important;box-shadow:none!important;flex:1;height:46px;background:transparent!important;color:#171a20!important}
+.pos-body{flex:1;min-height:0;display:grid;grid-template-columns:1.05fr .95fr;gap:12px;padding:0 14px 12px;overflow:hidden}.pos-catalog,.pos-cart{background:#fff;border:1px solid #e5e7eb;border-radius:12px;min-height:0;display:flex;flex-direction:column;overflow:hidden}.pos-section-title{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-bottom:1px solid #edf0f3}.pos-section-title b{font-size:14px}.pos-section-title small{font-size:10px;color:#9299a5}
+.pos-products{overflow:auto;overscroll-behavior:contain}.pos-product{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:12px 13px;background:#fff;border-bottom:1px solid #edf0f3;color:#171a20}.pos-product:active{background:#f2edff}.pos-product-icon{width:35px;height:35px;border-radius:10px;background:#f0eaff;color:#8355d9;display:grid;place-items:center;font-size:20px;flex:0 0 auto}.pos-product-info{display:grid;gap:3px;min-width:0;flex:1}.pos-product-info b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}.pos-product-info small{display:none}.pos-product>strong{font-size:13px;white-space:nowrap}
+.pos-lines{overflow:auto;padding:3px 12px;flex:1}.pos-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto 22px;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid #edf0f3;color:#171a20}.pos-line-main{display:grid;gap:3px;min-width:0}.pos-line-main b{font-size:12px;line-height:1.3}.pos-line-main small{font-size:10px;color:#9299a5}.pos-line>strong{font-size:12px;white-space:nowrap}.pos-qty{display:flex;align-items:center;gap:7px}.pos-qty button{width:27px;height:27px;border-radius:8px;background:#f0eaff;color:#7144c2;font-weight:800}.pos-qty b{font-size:12px;min-width:10px;text-align:center}.pos-remove{background:transparent;color:#d65b69;font-size:19px}.pos-empty{padding:25px 12px;text-align:center;color:#9aa1ad;font-size:12px}.pos-note{padding:10px 12px 12px;border-top:1px solid #edf0f3}.pos-note .field{padding:9px 10px;min-height:38px}
+.pos-footer{flex:0 0 auto;background:#fff;border-top:1px solid #e2e5ea;padding:11px 15px calc(11px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:15px}.pos-footer>div{display:grid;gap:1px}.pos-footer small{font-size:10px;color:#8b919d}.pos-footer b{font-size:19px}.pos-footer .btn{background:#a78bfa;color:#201832;border-radius:10px;padding:13px 19px}
+@media(max-width:700px){.pos-screen{width:100%;height:100dvh}.pos-head{height:58px;flex-basis:58px;padding:0 12px}.pos-total{margin:9px 10px 0;padding:10px 13px}.pos-total strong{font-size:26px}.pos-meta{padding:9px 10px 0;gap:7px}.pos-meta label{font-size:10px}.pos-meta .field{padding:8px 9px;min-height:39px;font-size:12px}.pos-search{margin:9px 10px 7px}.pos-search input{height:42px;font-size:13px}.pos-body{grid-template-columns:1fr;grid-template-rows:minmax(130px,.85fr) minmax(150px,1fr);gap:8px;padding:0 10px 8px}.pos-section-title{padding:9px 11px}.pos-product{padding:9px 10px;gap:9px}.pos-product-icon{width:30px;height:30px}.pos-product-info b{font-size:12px}.pos-line{padding:8px 0;gap:6px}.pos-footer{padding-left:12px;padding-right:12px}.pos-footer .btn{padding:12px 14px;font-size:12px}}
+@media(min-width:701px){.pos-backdrop{padding:18px}.pos-screen{height:calc(100dvh - 36px);border-radius:16px;box-shadow:0 20px 70px #0007}}
+
+/* Full-screen cash-register visual treatment */
+.pos-backdrop{position:fixed;inset:0;background:#fff;z-index:30;display:flex;justify-content:center;align-items:stretch;padding:0}
+.pos-screen{width:min(1120px,100%);height:100dvh;background:#fff;color:#111;display:flex;flex-direction:column;overflow:hidden;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.pos-head{height:66px;flex:0 0 66px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #e5e5e5}
+.pos-menu,.pos-basket{background:transparent;color:#111;font-size:28px;width:44px;height:44px;display:grid;place-items:center;position:relative}
+.pos-title{font-size:21px;font-weight:750}.pos-basket i{position:absolute;right:0;top:0;background:#ff8a00;color:white;font-size:10px;font-style:normal;min-width:17px;height:17px;border-radius:20px;display:grid;place-items:center}
+.pos-total{height:104px;flex:0 0 104px;margin:9px 14px 0;border-radius:5px;background:#e9ecef;display:flex;align-items:center;justify-content:center;gap:8px;color:#b9bdc3}.pos-total span{font-size:25px;font-weight:700}.pos-total strong{font-size:39px;font-weight:800;letter-spacing:-1px}
+.pos-tabs{height:65px;flex:0 0 65px;display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid #dedede;margin-top:8px}.pos-tabs button{background:#fff;color:#111;font-size:33px;border-bottom:5px solid transparent}.pos-tabs button.active{border-bottom-color:#2196d2}
+.pos-search-wrap{display:none;padding:9px 14px;border-bottom:1px solid #e1e1e1}.pos-search-wrap.visible{display:block}.pos-search-wrap input{width:100%;height:43px;border:0;background:#f3f4f5;border-radius:7px;padding:0 13px;color:#111;font-size:15px;outline:0}
+.pos-main{flex:1;min-height:0;position:relative;overflow:hidden;background:#fff}.pos-products{height:100%;overflow:auto;overscroll-behavior:contain}.pos-product{width:100%;min-height:88px;display:flex;align-items:center;gap:15px;padding:10px 17px 10px 20px;text-align:left;background:#fff;border-bottom:1px solid #dedede;color:#111}.pos-product:active{background:#f5f5f5}.pos-product-icon{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;flex:0 0 56px;color:white;font-weight:750;font-size:16px;letter-spacing:-.4px}.pos-product-info{display:grid;gap:5px;min-width:0;flex:1}.pos-product-info b{font-size:17px;font-weight:450;white-space:normal;line-height:1.28}.pos-product-info small{font-size:13px;color:#a1aab2}.pos-product>strong{font-size:17px;font-weight:750;white-space:nowrap;margin-left:8px}
+.pos-cart{display:none;position:absolute;inset:0;background:#fff;z-index:2;flex-direction:column}.pos-cart.show{display:flex}.pos-cart-head{height:51px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-bottom:1px solid #ddd}.pos-cart-head b{font-size:16px}.pos-cart-head button{background:transparent;font-size:27px;color:#555}.pos-lines{overflow:auto;flex:1;padding:0 14px}.pos-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto 22px;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid #e8e8e8;color:#111}.pos-line-main{display:grid;gap:3px;min-width:0}.pos-line-main b{font-size:13px}.pos-line-main small{font-size:11px;color:#89919a}.pos-line>strong{font-size:12px;white-space:nowrap}.pos-qty{display:flex;align-items:center;gap:7px}.pos-qty button{width:27px;height:27px;border-radius:5px;background:#edf0f3;color:#171717;font-weight:800}.pos-qty b{font-size:12px}.pos-remove{background:transparent;color:#d65b69;font-size:19px}.pos-empty{padding:30px 12px;text-align:center;color:#a0a5ac;font-size:13px}.pos-cart-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px;border-top:1px solid #eee}.pos-cart-options label{display:grid;gap:4px;font-size:10px;color:#7e8791}.pos-cart-options label:last-child{grid-column:1/-1}.pos-cart-options .field{background:#f5f6f7;border:1px solid #e1e4e8;color:#111;border-radius:6px;min-height:37px;padding:7px 9px}.pos-cart-total{display:flex;justify-content:space-between;padding:10px 15px;font-size:14px;border-top:1px solid #eee}.pos-cart-total b{font-size:18px}.pos-create{margin:0 14px 12px;background:#ff8a00;color:#fff;border-radius:7px;padding:13px;font-weight:750}
+.pos-foot{height:auto;min-height:54px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2e2e2;color:#8b929a;font-size:12px}.pos-foot button{background:#ff8a00;color:white;border-radius:7px;padding:10px 13px;font-size:12px;font-weight:700}.pos-foot button b{margin-left:8px}
+@media(min-width:760px){.pos-backdrop{background:#07080cdd;align-items:center;padding:18px}.pos-screen{height:calc(100dvh - 36px);max-width:1000px;box-shadow:0 15px 50px #0004}.pos-main{display:grid;grid-template-columns:1fr}.pos-cart.show{left:auto;width:420px;box-shadow:-10px 0 30px #0002;border-left:1px solid #ddd}}
+@media(max-width:520px){.pos-total{height:94px;flex-basis:94px;margin:8px 12px 0}.pos-total span{font-size:23px}.pos-total strong{font-size:36px}.pos-tabs{height:60px;flex-basis:60px}.pos-product{min-height:88px;padding:9px 12px 9px 17px;gap:13px}.pos-product-icon{width:58px;height:58px;flex-basis:58px}.pos-product-info b{font-size:16px}.pos-product>strong{font-size:16px}.pos-menu,.pos-basket{font-size:27px}}
+
+/* Receipt detail screen inspired by the supplied My Warehouse receipt */
+.receipt-modal{position:fixed!important;inset:0!important;z-index:80!important;width:100%!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#fff!important;color:#111!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;box-shadow:none!important}
+.receipt-modal>.modal-head,.receipt-modal>.modal-header{display:none!important}
+.receipt-modal .modal-body{padding:0!important;margin:0!important;overflow:hidden!important;flex:1;display:flex;flex-direction:column}
+.receipt-modal .modal-actions{display:none!important}
+.receipt-screen{height:100%;min-height:0;background:#fff;color:#111;display:flex;flex-direction:column;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.receipt-toolbar{height:62px;flex:0 0 62px;display:grid;grid-template-columns:52px 1fr 48px 48px;align-items:center;padding:0 14px;border-bottom:1px solid #ddd;gap:4px}
+.receipt-toolbar b{text-align:center;font-size:19px;font-weight:750}.receipt-toolbar button{background:transparent;color:#111;font-size:27px;height:46px}.receipt-toolbar button:first-child{text-align:left;font-size:37px}.receipt-toolbar button:last-child{font-size:25px}
+.receipt-lines{overflow:auto;flex:1;overscroll-behavior:contain;background:#fff}
+.receipt-row{min-height:96px;border-bottom:1px solid #dedede;display:grid;grid-template-columns:30px 76px minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 18px 10px 14px;color:#111}
+.receipt-num{font-size:17px;align-self:start;padding-top:8px}.receipt-icon{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:15px;font-weight:750}
+.receipt-info{min-width:0;display:grid;gap:3px}.receipt-info b{font-size:17px;font-weight:450;line-height:1.28}.receipt-info small{font-size:15px;color:#9da7ae}.receipt-row>strong{font-size:17px;font-weight:750;white-space:nowrap;align-self:center}
+.receipt-total{margin:0 14px calc(14px + env(safe-area-inset-bottom));height:91px;flex:0 0 91px;border-radius:5px;background:#219bd1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;letter-spacing:-.4px}
+@media(max-width:520px){.receipt-row{grid-template-columns:28px 66px minmax(0,1fr) auto;gap:7px;padding:9px 14px 9px 12px;min-height:96px}.receipt-icon{width:58px;height:58px}.receipt-info b{font-size:16px}.receipt-info small{font-size:14px}.receipt-row>strong{font-size:15px}.receipt-total{height:82px;flex-basis:82px;font-size:29px;margin-left:12px;margin-right:12px}}
+.pos-cart.show{position:fixed!important;inset:0!important;z-index:90!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;background:#fff!important;color:#111!important;border:0!important;border-radius:0!important;display:flex!important;flex-direction:column!important;box-shadow:none!important;overflow:hidden!important}
+.receipt-cart-head{height:62px;flex:0 0 62px;display:grid;grid-template-columns:52px 1fr 48px 48px;align-items:center;padding:0 14px;border-bottom:1px solid #ddd;gap:4px;background:#fff}.receipt-cart-head b{text-align:center;font-size:19px;font-weight:750}.receipt-cart-head button{background:transparent;color:#111;font-size:27px;height:46px}.receipt-cart-head button:first-child{text-align:left;font-size:37px}.receipt-cart-head button:last-child{font-size:25px}
+.pos-cart .pos-lines{overflow:auto;flex:1;padding:0;background:#fff}.receipt-cart-row{min-height:96px;border-bottom:1px solid #dedede;display:grid;grid-template-columns:30px 76px minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 18px 10px 14px;color:#111}.receipt-cart-num{font-size:17px;align-self:start;padding-top:8px}.receipt-cart-icon{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:15px;font-weight:750}.receipt-cart-info{min-width:0;display:grid;gap:3px}.receipt-cart-info b{font-size:17px;font-weight:450;line-height:1.28}.receipt-cart-info small{font-size:15px;color:#9da7ae}.receipt-cart-row>strong{font-size:17px;font-weight:750;white-space:nowrap}.receipt-cart-qty{display:flex;gap:8px;margin-top:3px}.receipt-cart-qty button{background:#f0f1f3;color:#4b535d;border-radius:5px;padding:2px 8px;font-size:11px}
+.receipt-details{flex:0 0 auto;background:#fff;border-top:1px solid #eee;padding:0 14px}.receipt-details summary{padding:9px 0;color:#7e8791;font-size:12px;cursor:pointer}.receipt-details .pos-cart-options{padding:0 0 9px;border:0}.pos-cart .receipt-total{margin:8px 14px 0;height:82px;flex:0 0 82px;border-radius:5px;background:#219bd1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800}.receipt-create{margin:8px 14px calc(10px + env(safe-area-inset-bottom));height:48px;flex:0 0 48px;border-radius:6px;background:#219bd1;color:#fff;font-size:15px;font-weight:750}
+@media(max-width:520px){.receipt-cart-row{grid-template-columns:28px 66px minmax(0,1fr) auto;gap:7px;padding:9px 14px 9px 12px;min-height:96px}.receipt-cart-icon{width:58px;height:58px}.receipt-cart-info b{font-size:16px}.receipt-cart-info small{font-size:14px}.receipt-cart-row>strong{font-size:15px}.pos-cart .receipt-total{height:75px;flex-basis:75px;font-size:27px;margin-left:12px;margin-right:12px}.receipt-create{margin-left:12px;margin-right:12px}}
+/* Position editor: full-screen POS item card; appended at modal root to avoid clipping on iOS */
+.pos-item-editor{display:none;position:fixed;inset:0;z-index:9999;background:#fff;color:#111;flex-direction:column;overflow:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top)}
+.pos-item-editor.open{display:flex}
+.pos-item-head{height:62px;flex:0 0 62px;display:grid;grid-template-columns:64px 1fr 76px;align-items:center;padding:0 18px;border-bottom:1px solid #ddd;background:#fff}
+.pos-item-head b{text-align:center;font-size:19px}.pos-item-head button{background:transparent;color:#111;font-size:19px}.pos-item-head button:first-child{text-align:left;font-size:34px}.pos-item-head button:last-child{color:#219bd1;font-weight:700}
+.pos-item-body{padding:42px 7.3% 30px;display:flex;flex-direction:column;gap:0}
+.pos-item-icon{width:140px;height:140px;border-radius:50%;background:#00b8cc;color:#fff;display:grid;place-items:center;font-size:36px;font-weight:750;align-self:center;margin:0 auto 34px}
+.pos-item-name{display:grid;gap:8px;margin-bottom:44px;font-size:19px}.pos-item-name b{font-weight:750}.pos-item-name span{font-size:18px}
+.pos-item-label{display:grid;gap:10px;color:#9aa5ab;font-size:16px;margin-bottom:42px}
+.pos-item-label>input,.pos-item-stepper input,.pos-item-discount>input{height:62px;width:100%;border:1px solid #d8dce0;border-radius:6px;padding:0 18px;color:#111;background:#fff;font-size:27px}
+.pos-item-stepper{display:grid;grid-template-columns:100px 1fr 100px;height:70px}.pos-item-stepper button{background:#219bd1;color:#fff;font-size:34px}.pos-item-stepper button:first-child{border-radius:5px 0 0 5px}.pos-item-stepper button:last-child{border-radius:0 5px 5px 0}.pos-item-stepper input{text-align:center;border-radius:0;font-size:27px}
+.pos-item-discount{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pos-item-discount-modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#eee;border-radius:12px}.pos-item-discount-modes button{border:0;border-radius:9px;background:transparent;color:#219bd1;font-size:23px}.pos-item-discount-modes button.active{background:#219bd1;color:white}
+.pos-item-sum{font-size:27px;font-weight:800;margin:8px 0 40px;color:#111}.pos-item-delete{height:58px;background:#fff;border:1px solid #ff4545;border-radius:5px;color:#ff4545;font-size:19px}
+.receipt-cart-row{cursor:pointer;touch-action:manipulation}.receipt-cart-row:active{background:#f7f8fa}
+@media(max-width:520px){.pos-item-body{padding:28px 7.3% 30px}.pos-item-icon{width:132px;height:132px;margin-bottom:28px}.pos-item-name{margin-bottom:38px}.pos-item-label{margin-bottom:36px}.pos-item-stepper{grid-template-columns:82px 1fr 82px}.pos-item-discount{grid-template-columns:1.04fr 1fr;gap:8px}}
+/* Final POS catalog override: title only, always one line, no SKU/details */
+.pos-products .pos-product{min-height:70px!important;padding-top:8px!important;padding-bottom:8px!important}
+.pos-products .pos-product-info{display:block!important;min-width:0!important;overflow:hidden!important}
+.pos-products .pos-product-info b{display:block!important;width:100%!important;max-width:100%!important;font-size:16px!important;font-weight:500!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.pos-products .pos-product-info small,
+.pos-products .pos-product-info .muted,
+.pos-products .pos-product-info p,
+.pos-products .pos-product-info .extra{display:none!important}
+</style></head><body>
+<div class="app"><aside class="side"><div class="brand"><div class="mark">M</div><div><b>MOTOVICH OPT</b><small>BUSINESS CONTROL</small></div></div><div class="navlabel">Управление</div><nav class="nav" id="sidenav"><button class="active" data-page="home"><i>▦</i>Главная</button><button data-page="invoices"><i>▤</i>Накладные и касса</button><button data-page="stock"><i>▣</i>Склад и товары</button><button data-page="clients"><i>♙</i>Клиенты</button><button data-page="purchases"><i>⇧</i>Закупки</button><button data-page="expenses"><i>↘</i>Расходы</button><button data-page="reports"><i>◷</i>Аналитика</button><button data-page="settings"><i>⚙</i>Настройки</button></nav><div class="sidefoot">MOTOVICH OPT · Учётная система<br>Предварительная версия</div></aside>
+<main class="main"><header class="topbar"><div><b id="topTitle">Главная</b><div class="crumb">Управление оптовыми продажами</div></div><div class="topright"><span class="status">● Локальный режим</span><div class="avatar">M</div></div></header><div class="content" id="view"></div></main></div>
+<nav class="mobilebar" id="mobilebar"><button class="active" data-page="invoices"><i>▤</i>Накладные</button><button data-page="reports"><i>◷</i>Чистая прибыль</button><button data-page="stock"><i>＋</i>Добавить товары</button></nav><div id="modalroot"></div><div id="toastroot"></div>
+<script>
+(function(){
+"use strict";
+const KEY="motovichOptAccountingV1",fmt=n=>new Intl.NumberFormat("ru-RU",{maximumFractionDigits:2}).format(Number(n||0))+" ₽",num=v=>Math.max(0,Number(v)||0),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let db={products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{business:"MOTOVICH OPT"}},page="invoices",draft=[];
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||"null");if(x)db=Object.assign(db,x)}catch(e){}}
+function setInitialCatalogStock(){
+ if(db.settings?.catalogStock1000Applied)return false;
+ db.settings=db.settings||{};
+ for(const p of db.products){
+  let batches=db.batches.filter(b=>b.productId===p.id).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  let total=batches.reduce((s,b)=>s+num(b.qty),0);
+  if(total<1000){
+   db.batches.push({id:uid(),productId:p.id,qty:1000-total,unitCost:0,supplier:"Начальный остаток — себестоимость не указана",createdAt:Date.now()+db.batches.length});
+  }else if(total>1000){
+   let excess=total-1000;
+   for(const batch of batches.slice().reverse()){
+    if(excess<=0)break;
+    const take=Math.min(num(batch.qty),excess);
+    batch.qty=num(batch.qty)-take;
+    excess-=take;
+   }
+   db.batches=db.batches.filter(b=>num(b.qty)>0);
+  }
+ }
+ db.settings.catalogStock1000Applied=true;
+ save();
+ return true;
+}
+function setAirPodsPro2PurchaseCost500(){
+ if(db.settings?.airPodsPro2Cost500Applied)return false;
+ const p=db.products.find(x=>String(x.id)==="13"||((x.name||"").toLowerCase().includes("air pods pro 2 type-c с шумкой premium")&&(x.name||"").toLowerCase().includes("1562a/airoha")));
+ if(!p)return false;
+ const initial=db.batches.filter(b=>b.productId===p.id&&(b.supplier||"").includes("Начальный остаток")&&num(b.qty)>0).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+ if(initial.length){initial[0].unitCost=500;initial[0].supplier="Начальный остаток — закупочная стоимость 500 ₽";}
+ db.settings=db.settings||{};db.settings.airPodsPro2Cost500Applied=true;save();return true;
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toast(s){const r=document.getElementById("toastroot");r.innerHTML='<div class="toast">'+esc(s)+'</div>';setTimeout(()=>r.innerHTML="",2500)}
+function prod(id){return db.products.find(p=>p.id===id)}
+function qty(id){return db.batches.filter(b=>b.productId===id).reduce((s,b)=>s+num(b.qty),0)}
+function reserved(id){return db.invoices.filter(i=>i.status==="Резерв").reduce((s,i)=>s+i.items.filter(x=>x.productId===id).reduce((a,x)=>a+x.qty,0),0)}
+function available(id){return Math.max(0,qty(id)-reserved(id))}
+function fifo(id,n){let left=n,cost=0,parts=[];const batches=db.batches.filter(b=>b.productId===id&&b.qty>0).sort((a,b)=>a.createdAt-b.createdAt);for(const b of batches){if(!left)break;const take=Math.min(left,b.qty);cost+=take*b.unitCost;parts.push({batch:b,take});left-=take}if(left)throw Error("Недостаточно остатка: "+(prod(id)?.name||"товар"));return {cost,parts}}
+function totals(){const sold=db.invoices.filter(i=>i.status==="Закрыта"),revenue=sold.reduce((s,i)=>s+i.total,0),cogs=sold.reduce((s,i)=>s+i.cogs,0),expenses=db.expenses.reduce((s,e)=>s+e.amount,0),stock=db.batches.reduce((s,b)=>s+b.qty*b.unitCost,0),stockQty=db.batches.reduce((s,b)=>s+b.qty,0);return {revenue,cogs,expenses,gross:revenue-cogs,net:revenue-cogs-expenses,stock,stockQty}}
+function title(p){return ({home:"Главная",invoices:"Накладные",stock:"Добавить товары",clients:"Клиенты",purchases:"Закупки",expenses:"Расходы",reports:"Чистая прибыль",settings:"Настройки"})[p]}
+function go(p){page=p;document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));document.getElementById("topTitle").textContent=title(p);render()}
+document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>go(b.dataset.page));
+function head(h,s,a){return '<div class="pagehead"><div><h1>'+h+'</h1><p>'+s+'</p></div>'+(a||"")+'</div>'}
+function button(t,a,c){return '<button class="btn '+(c||"")+'" data-action="'+a+'">'+t+'</button>'}
+function metric(l,v,s,c){return '<div class="metric"><div class="label">'+l+'</div><strong class="'+(c||"")+'">'+v+'</strong><small>'+s+'</small></div>'}
+function render(){const r=document.getElementById("view");r.innerHTML=({home:home,invoices:invoices,stock:stock,clients:clients,purchases:purchases,expenses:expenses,reports:reports,settings:settings})[page]();bind()}
+function home(){const t=totals(),recent=db.invoices.filter(i=>i.status==="Закрыта").slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,6);return head("Добро пожаловать в MOTOVICH OPT","Сводка по продажам, складу и деньгам",button("+ Новая накладная","new-invoice"))+'<div class="notice">Первая версия системы. Данные сейчас сохраняются в этом браузере. Для совместной работы сотрудников и синхронизации iPhone/компьютера следующим этапом подключим защищённую облачную базу.</div><div class="cards">'+metric("Выручка",fmt(t.revenue),"По закрытым накладным")+metric("Валовая прибыль",fmt(t.gross),"Выручка минус FIFO-себестоимость","positive")+metric("Чистая прибыль",fmt(t.net),"После внесённых расходов",t.net>=0?"positive":"negative")+metric("Остаток склада",fmt(t.stock),fmt(t.stockQty)+" шт. по себестоимости")+'</div><div class="grid2"><section class="panel"><div class="panelhead"><h3>Последние продажи</h3><span>'+recent.length+' последних операций</span></div>'+(recent.length?'<div class="tablewrap"><table><thead><tr><th>Накладная</th><th>Клиент</th><th>Сумма</th><th>Валовая прибыль</th></tr></thead><tbody>'+recent.map(i=>'<tr><td>'+esc(i.number)+'</td><td>'+esc(i.clientName)+'</td><td>'+fmt(i.total)+'</td><td class="positive">'+fmt(i.total-i.cogs)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Пока нет закрытых продаж</div>')+'</section><section class="panel"><div class="panelhead"><h3>Быстрые действия</h3></div><div class="actions" style="display:grid">'+button("＋ Создать накладную","new-invoice")+button("＋ Добавить закупку","new-purchase","secondary")+button("＋ Добавить расход","new-expense","secondary")+button("⇧ Импортировать Excel","import-excel","ghost")+'</div><p class="muted" style="font-size:11px;margin-top:14px">При закрытии накладной товар списывается из самой ранней партии поступления.</p></section></div>'}
+function invoices(){return head("Накладные и касса","Создавай документы, резервируй товар и закрывай продажи",button("+ Новая накладная","new-invoice"))+'<section class="panel"><div class="searchrow"><input class="field search" id="invSearch" placeholder="Поиск по номеру или клиенту..."><select class="field" id="invFilter"><option value="all">Все статусы</option><option>Резерв</option><option>Закрыта</option><option>Отменена</option></select></div><div class="tablewrap"><table><thead><tr><th>Номер</th><th>Дата</th><th>Клиент</th><th>Позиций</th><th>Сумма</th><th>Статус</th><th></th></tr></thead><tbody id="invRows">'+invoiceRows(db.invoices)+'</tbody></table></div></section>'}
+function invoiceRows(rows){if(!rows.length)return '<tr><td colspan="7" class="empty">Накладных пока нет</td></tr>';return rows.slice().sort((a,b)=>b.createdAt-a.createdAt).map(i=>'<tr><td><b>'+esc(i.number)+'</b></td><td>'+new Date(i.createdAt).toLocaleDateString("ru-RU")+'</td><td>'+esc(i.clientName)+'</td><td>'+i.items.length+'</td><td>'+fmt(i.total)+'</td><td><span class="pill '+(i.status==="Закрыта"?"green":i.status==="Отменена"?"red":"yellow")+'">'+i.status+'</span></td><td>'+(i.status==="Резерв"?'<button class="btn" data-action="close-invoice" data-id="'+i.id+'">Закрыть</button>':'<button class="btn ghost" data-action="view-invoice" data-id="'+i.id+'">Открыть</button>')+'</td></tr>').join("")}
+function stock(){return head("Добавить товары","Добавляй позиции вручную или загружай каталог из Excel",button("+ Добавить товар","new-product"))+'<section class="panel"><div class="searchrow"><input class="field search" id="prodSearch" placeholder="Найти товар..."><button class="btn secondary" data-action="import-excel">Импорт Excel</button><button class="btn ghost" data-action="backup">Резервная копия</button></div><div class="tablewrap"><table><thead><tr><th>Товар</th><th>Категория</th><th>Цена продажи</th><th>Остаток</th><th>Резерв</th><th>Доступно</th><th>Себестоимость FIFO</th></tr></thead><tbody id="prodRows">'+productRows(db.products)+'</tbody></table></div></section>'}
+function productRows(rows){if(!rows.length)return '<tr><td colspan="7" class="empty">Добавь товар или загрузи Excel-прайс</td></tr>';return rows.map(p=>{const q=qty(p.id),r=reserved(p.id),b=db.batches.filter(x=>x.productId===p.id),cost=q?b.reduce((s,x)=>s+x.qty*x.unitCost,0)/q:0;return '<tr><td><b>'+esc(p.name)+'</b><div class="muted">'+esc(p.sku||"")+'</div></td><td>'+esc(p.category||"—")+'</td><td>'+fmt(p.sellPrice)+'</td><td>'+q+'</td><td>'+r+'</td><td><b>'+available(p.id)+'</b></td><td>'+(q?fmt(cost):'<span class="muted">не задана</span>')+'</td></tr>'}).join("")}
+function clients(){return head("Клиенты","Контакты, история покупок и задолженность",button("+ Добавить клиента","new-client"))+'<section class="panel"><div class="tablewrap"><table><thead><tr><th>Клиент</th><th>Телефон</th><th>Накладные</th><th>Продажи</th><th>Долг</th></tr></thead><tbody>'+(db.clients.length?db.clients.map(c=>{const a=db.invoices.filter(i=>i.clientId===c.id&&i.status==="Закрыта"),s=a.reduce((n,i)=>n+i.total,0),d=a.reduce((n,i)=>n+Math.max(0,i.total-i.paid),0);return '<tr><td><b>'+esc(c.name)+'</b></td><td>'+esc(c.phone||"—")+'</td><td>'+a.length+'</td><td>'+fmt(s)+'</td><td class="'+(d?"negative":"positive")+'">'+fmt(d)+'</td></tr>'}).join(""):'<tr><td colspan="5" class="empty">Клиентов пока нет</td></tr>')+'</tbody></table></div></section>'}
+function purchases(){return head("Закупки","Каждое поступление создаёт отдельную FIFO-партию",button("+ Новая закупка","new-purchase"))+'<section class="panel"><div class="tablewrap"><table><thead><tr><th>Дата</th><th>Товар</th><th>Поставщик</th><th>Количество</th><th>Себестоимость/шт.</th><th>Сумма</th></tr></thead><tbody>'+(db.batches.length?db.batches.slice().sort((a,b)=>b.createdAt-a.createdAt).map(b=>'<tr><td>'+new Date(b.createdAt).toLocaleDateString("ru-RU")+'</td><td>'+esc(prod(b.productId)?.name||"Товар")+'</td><td>'+esc(b.supplier||"—")+'</td><td>'+b.qty+'</td><td>'+fmt(b.unitCost)+'</td><td>'+fmt(b.qty*b.unitCost)+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">Поступлений пока нет</td></tr>')+'</tbody></table></div></section>'}
+function expenses(){return head("Расходы","Доставка, аренда, зарплаты, комиссии и другие затраты",button("+ Добавить расход","new-expense"))+'<section class="panel"><div class="tablewrap"><table><thead><tr><th>Дата</th><th>Статья</th><th>Комментарий</th><th>Сумма</th></tr></thead><tbody>'+(db.expenses.length?db.expenses.slice().sort((a,b)=>b.createdAt-a.createdAt).map(e=>'<tr><td>'+new Date(e.createdAt).toLocaleDateString("ru-RU")+'</td><td>'+esc(e.category)+'</td><td>'+esc(e.note||"—")+'</td><td class="negative">− '+fmt(e.amount)+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">Расходов пока нет</td></tr>')+'</tbody></table></div></section>'}
+function reports(){
+ const t=totals(),closed=db.invoices.filter(i=>i.status==="Закрыта"),max=Math.max(1,...closed.map(i=>i.total)),byProduct=new Map();
+ closed.forEach(inv=>inv.items.forEach(x=>{
+  const id=x.productId,p=prod(id),row=byProduct.get(id)||{name:p?.name||"Товар",qty:0,revenue:0,cogs:0};
+  row.qty+=num(x.qty);row.revenue+=num(x.revenue??(x.qty*x.price));row.cogs+=num(x.cogs);byProduct.set(id,row);
+ }));
+ const productRows=[...byProduct.values()].sort((a,b)=>(b.revenue-b.cogs)-(a.revenue-a.cogs));
+ return head("Чистая прибыль","Выручка минус FIFO-себестоимость и внесённые расходы")
+ +'<div class="cards">'+metric("Выручка",fmt(t.revenue),"Закрытые накладные")+metric("Себестоимость FIFO",fmt(t.cogs),"По списанным партиям")+metric("Валовая прибыль",fmt(t.gross),"Выручка минус себестоимость","positive")+metric("Чистая прибыль",fmt(t.net),"После внесённых расходов",t.net>=0?"positive":"negative")+'</div>'
+ +'<section class="panel"><div class="panelhead"><h3>Прибыль по товарам</h3><span>Только закрытые накладные</span></div><div class="tablewrap"><table><thead><tr><th>Товар</th><th>Продано</th><th>Выручка</th><th>Себестоимость</th><th>Прибыль</th></tr></thead><tbody>'
+ +(productRows.length?productRows.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td>'+x.qty+'</td><td>'+fmt(x.revenue)+'</td><td>'+fmt(x.cogs)+'</td><td class="'+(x.revenue-x.cogs>=0?"positive":"negative")+'"><b>'+fmt(x.revenue-x.cogs)+'</b></td></tr>').join(""):'<tr><td colspan="5" class="empty">Закрой первую накладную — здесь появится выручка и прибыль по каждому товару</td></tr>')
+ +'</tbody></table></div></section>'
+ +'<div class="grid2"><section class="panel"><div class="panelhead"><h3>Продажи по накладным</h3><span>Последние 7</span></div>'+(closed.length?'<div class="chartbars">'+closed.slice(-7).map(i=>'<div class="barcol"><div class="bar" style="height:'+Math.max(4,i.total/max*100)+'%"></div><small>'+esc(i.number.slice(-4))+'</small></div>').join("")+'</div>':'<div class="empty">Нет данных для графика</div>')+'</section><section class="panel"><div class="panelhead"><h3>Структура финансов</h3></div><p>Выручка <b style="float:right">'+fmt(t.revenue)+'</b></p><p>Себестоимость <b style="float:right">'+fmt(t.cogs)+'</b></p><p>Расходы <b style="float:right">'+fmt(t.expenses)+'</b></p><hr style="border-color:var(--line)"><p>Чистая прибыль <b class="'+(t.net>=0?"positive":"negative")+'" style="float:right">'+fmt(t.net)+'</b></p></section></div>'
+}
+function settings(){return head("Настройки","Импорт прайса, экспорт данных и подключение облачной базы")+'<section class="panel"><div class="panelhead"><h3>Импорт каталога из Excel</h3></div><p class="muted">Текущий формат поддержан: лист «Электроника|Аксессуары» — название во 2-й колонке, цены в 3–5-й; лист «Dyson» — название в 1-й колонке, цены во 2–4-й. Автотовары и инструкции пропускаются. Цены загружаются как цены продажи, закупка и остаток остаются пустыми.</p><input type="file" id="excelFile" class="field" accept=".xlsx,.xls,.csv"><p class="muted" style="font-size:11px">Импорт объединяет товары по точному совпадению названия.</p><button class="btn" data-action="import-excel">Выбрать Excel</button></section><section class="panel"><div class="panelhead"><h3>Резервная копия</h3></div><div class="actions">'+button("Скачать копию","backup")+button("Восстановить из файла","restore","secondary")+'</div></section><section class="panel"><div class="panelhead"><h3>Облачная синхронизация</h3><span class="pill yellow">Не подключена</span></div><p class="muted">Для совместной работы на iPhone и компьютере понадобится отдельный защищённый Supabase-проект, авторизация сотрудников и правила доступа. SQL-фундамент будет в файле schema.sql. Не размещай секретный service-role ключ в браузере.</p><p class="muted" style="font-size:11px">Сейчас данные хранятся только в этом браузере. До подключения облака не используй систему для параллельной работы нескольких кассиров.</p></section><section class="panel"><p>Товаров: <b>'+db.products.length+'</b> · Поступлений: <b>'+db.batches.length+'</b> · Накладных: <b>'+db.invoices.length+'</b></p><button class="btn danger" data-action="clear">Очистить локальные данные</button></section>'}
+function modal(title,body,ok,fn){const root=document.getElementById("modalroot");root.innerHTML='<div class="modalback" id="modalback"><div class="modal"><h2>'+title+'</h2>'+body+'<div class="modalfoot"><button class="btn ghost" data-action="cancel">Отмена</button><button class="btn" id="modalok">'+ok+'</button></div></div></div>';root.querySelector("#modalback").onclick=e=>{if(e.target.id==="modalback")closeModal()};root.querySelector("#modalok").onclick=fn}
+function closeModal(){document.getElementById("modalroot").innerHTML=""}
+function newProduct(){modal("Новый товар",'<div class="formgrid"><div class="formgroup full"><label>Название</label><input class="field" id="pname"></div><div class="formgroup"><label>Категория</label><input class="field" id="pcat"></div><div class="formgroup"><label>Артикул</label><input class="field" id="psku"></div><div class="formgroup"><label>Цена продажи, ₽</label><input class="field" id="psell" type="number"></div></div>',"Сохранить",()=>{const name=document.getElementById("pname").value.trim();if(!name)return toast("Укажи название");db.products.push({id:uid(),name,category:document.getElementById("pcat").value,sku:document.getElementById("psku").value,sellPrice:num(document.getElementById("psell").value),priceTiers:[]});save();closeModal();go("stock");toast("Товар добавлен")})}
+function newClient(){modal("Новый клиент",'<div class="formgrid"><div class="formgroup"><label>Имя / компания</label><input class="field" id="cname"></div><div class="formgroup"><label>Телефон</label><input class="field" id="cphone"></div><div class="formgroup full"><label>Комментарий</label><input class="field" id="cnote"></div></div>',"Сохранить",()=>{const name=document.getElementById("cname").value.trim();if(!name)return toast("Укажи имя");db.clients.push({id:uid(),name,phone:document.getElementById("cphone").value,note:document.getElementById("cnote").value});save();closeModal();go("clients")})}
+function newExpense(){modal("Новый расход",'<div class="formgrid"><div class="formgroup"><label>Статья</label><select class="field" id="ecat"><option>Доставка</option><option>Аренда</option><option>Зарплата</option><option>Комиссия</option><option>Реклама</option><option>Прочее</option></select></div><div class="formgroup"><label>Сумма, ₽</label><input class="field" id="eamount" type="number" min="0"></div><div class="formgroup full"><label>Комментарий</label><input class="field" id="enote"></div></div>',"Добавить",()=>{const amount=num(document.getElementById("eamount").value);if(!amount)return toast("Укажи сумму");db.expenses.push({id:uid(),category:document.getElementById("ecat").value,amount,note:document.getElementById("enote").value,createdAt:Date.now()});save();closeModal();go("expenses")})}
+function newPurchase(){if(!db.products.length)return toast("Сначала загрузи каталог");modal("Поступление товара",'<div class="formgrid"><div class="formgroup full"><label>Товар</label><select class="field" id="bprod">'+db.products.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join("")+'</select></div><div class="formgroup"><label>Количество, шт.</label><input class="field" id="bqty" type="number" min="1"></div><div class="formgroup"><label>Закупка за 1 шт., ₽</label><input class="field" id="bcost" type="number" min="0"></div><div class="formgroup full"><label>Поставщик / партия</label><input class="field" id="bsupplier"></div></div>',"Принять на склад",()=>{const q=num(document.getElementById("bqty").value),cost=num(document.getElementById("bcost").value);if(!q||!cost)return toast("Укажи количество и закупочную цену");db.batches.push({id:uid(),productId:document.getElementById("bprod").value,qty:q,unitCost:cost,supplier:document.getElementById("bsupplier").value,createdAt:Date.now()});save();closeModal();go("purchases");toast("Партия добавлена")})}
+function newInvoice(){
+if(!db.products.length)return toast("Сначала импортируй товары");
+draft=[];
+const opts='<option value="">Розничный клиент</option>'+db.clients.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join("");
+const root=document.getElementById("modalroot");
+root.innerHTML='<div class="pos-backdrop" id="posback"><section class="pos-screen"><header class="pos-head"><button class="pos-menu" id="poscancel" aria-label="Закрыть">☰</button><div class="pos-title">Продажа</div><button class="pos-basket" id="posbasket" aria-label="Корзина">▤<i id="basketbadge">0</i></button></header><div class="pos-total"><span>Итого:</span><strong id="itotal">0,00</strong></div><nav class="pos-tabs"><button class="active" data-postab="catalog" aria-label="Каталог">▤</button><button data-postab="barcode" aria-label="Штрихкод">▥</button><button data-postab="search" aria-label="Поиск">⌕</button><button data-postab="add" aria-label="Добавить товар">＋</button></nav><div class="pos-search-wrap" id="possearchwrap"><input id="possearch" placeholder="Поиск товара по названию, артикулу или штрихкоду..." autocomplete="off"></div><div class="pos-main"><div class="pos-products" id="posproducts"></div><aside class="pos-cart" id="poscart"><div class="receipt-cart-head"><button type="button" id="poscartclose">←</button><b>Чек</b><button type="button" id="poscartnote">☏</button><button type="button" id="poscartclear">▤</button></div><div id="draftlines" class="pos-lines"><div class="pos-empty">Выберите товары из каталога</div></div><details class="receipt-details"><summary>Клиент и оплата</summary><div class="pos-cart-options"><label>Клиент<select class="field" id="iclient">'+opts+'</select></label><label>Оплата<select class="field" id="ipay"><option>Наличные</option><option>Перевод</option><option>Карта</option><option>Отсрочка / долг</option></select></label><label>Комментарий<input class="field" id="inote" placeholder="Необязательно"></label></div></details><div class="receipt-total" id="posfooterTotal">Итого: 0,00 ₽</div><button class="receipt-create" id="poscreate">Создать накладную</button></aside></div><footer class="pos-foot"><span id="poscount">0 товаров</span><button id="posopen-cart">Корзина накладной <b id="posfootTotal">0,00 ₽</b></button></footer></section></div>';
+const close=()=>closeModal();
+document.getElementById("poscancel").onclick=close;
+document.getElementById("posback").onclick=e=>{if(e.target.id==="posback")close()};
+const cart=document.getElementById("poscart");
+function lineTotal(x){
+ const gross=num(x.price)*num(x.qty),discount=num(x.discount||0);
+ const cut=x.discountType==="amount"?Math.min(gross,discount):gross*Math.min(100,discount)/100;
+ return Math.max(0,gross-cut);
+}
+function cartTotal(){return draft.reduce((s,x)=>s+lineTotal(x),0)}
+function showCart(show){
+ cart.classList.toggle("show",show);
+ document.getElementById("posfootTotal").textContent=fmt(cartTotal());
+}
+document.getElementById("posbasket").onclick=()=>showCart(true);
+document.getElementById("posopen-cart").onclick=()=>showCart(true);
+document.getElementById("poscartclose").onclick=()=>showCart(false);
+document.getElementById("poscartnote").onclick=()=>{const v=prompt("Комментарий к накладной",document.getElementById("inote").value||"");if(v!==null)document.getElementById("inote").value=v};
+document.getElementById("poscartclear").onclick=()=>{if(!draft.length)return;if(confirm("Очистить корзину?")){draft=[];drawLines()}};
+function catalogProductTitle(name){
+ let s=String(name||"Товар").replace(/[\r\n]+/g," ").replace(/\s+/g," ").trim();
+ s=s.replace(/^[\s✅☑️🎧☀️🔥✨]+/u,"").replace(/\s+в ориг(?:инальной)? коробке(?=\s|$)/ig,"");
+ const patterns=[
+  /\s*[✅☑️].*$/u,
+  /\s+🎧.*$/u,
+  /\s+(?:магнитолы|колонки|сабвуферы(?: и комплектующие)?)(?=\s|$).*$/i,
+  /\s+поддержка(?=\s|$).*$/i,
+  /\s+(?:отображаются|пробиваются|функционирует|анимация|улучшенный микрофон|улучшенный звук|сенсорное управление|микрофон|аккумулятор|пространственный звук|плотная пленка|плотная плёнка|заводской запайки|комплектация|чип с маркировкой|чип|гироскоп|размер экрана|память|возможность подключения|пульт и провода|выходы rca|активное шумуоподавление)(?=\s|[-,:.]|$).*$/i,
+  /\.\s+(?=[A-ZА-Я]).*$/u,
+  /,\s*(?:металлический ремеш|пульт|провода для подключения|чип|улучшенн|звуковой|сенсорн).*$/i,
+  /\s+(?:в упаковке|цвет по запросу|цвета по запросу|разные цвета)(?=\s|[.)]|$).*$/i,
+  /\s+(?:алюминий \+|пластик \+|с кейсом \+).*$/i,
+  /\s+H4\).*$/i
+ ];
+ let cut=s.length;
+ for(const re of patterns){const m=re.exec(s);if(m&&m.index<cut)cut=m.index}
+ s=s.slice(0,cut).replace(/\s*\*\s*$/,"").trim();
+ const paren=s.indexOf("(");
+ if(paren>=0){
+  const before=s.slice(0,paren).trim(),inside=s.slice(paren+1).split(")",1)[0].trim();
+  if(/^(?:черн|бел|син|красн|фиолет|коричнев|серебр|золот|розов|сер|зелён|зелен)/i.test(inside)&&inside.length<24)s=before+" ("+inside+")";
+  else s=before;
+ }
+ s=s.replace(/[\s,;:—–-]+$/g,"").trim();
+ return s||"Товар";
+}
+function drawProducts(){
+ const q=document.getElementById("possearch").value.trim().toLowerCase();
+ const list=db.products.filter(p=>(p.name+" "+(p.sku||p.article||p.id||"")+" "+(p.barcode||"")+" "+(p.category||"")).toLowerCase().includes(q));
+ document.getElementById("posproducts").innerHTML=list.length?list.map((p,i)=>{
+  const initials=(p.name||"Т").trim().split(/\\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase(),colors=["#ff9800","#2196e9","#f44336","#00a99d","#9c27b0","#795548","#00bcd4"];
+  return '<button type="button" class="pos-product" data-pos-add="'+p.id+'"><span class="pos-product-icon" style="background:'+colors[i%colors.length]+'">'+esc(initials)+'</span><span class="pos-product-info"><b title="'+esc(catalogProductTitle(p.name))+'">'+esc(catalogProductTitle(p.name))+'</b></span><strong>'+fmt(p.sellPrice||0).replace(" ₽","")+'</strong></button>';
+ }).join(""):'<div class="pos-empty">Товары не найдены</div>';
+}
+let editingLine=-1,editingDraft=null;
+const editor=document.createElement("section");
+editor.id="pos-item-editor";editor.className="pos-item-editor";
+root.appendChild(editor);
+function refreshEditorTotal(){
+ if(!editingDraft)return;
+ const gross=num(editingDraft.price)*num(editingDraft.qty),discount=num(editingDraft.discount||0);
+ const cut=editingDraft.discountType==="amount"?Math.min(gross,discount):gross*Math.min(100,discount)/100;
+ const total=Math.max(0,gross-cut);
+ const label=editor.querySelector(".pos-item-sum");
+ if(label)label.textContent="Итого: "+fmt(total);
+}
+function renderItemEditor(){
+ const x=editingDraft;if(!x)return;
+ const p=prod(x.productId),name=p?.name||"Товар";
+ const initials=(name.trim().split(/\\s+/).slice(0,2).map(s=>s[0]).join("")||"Т").toUpperCase();
+ const stock=new Intl.NumberFormat("ru-RU").format(qty(x.productId));
+ const discount=num(x.discount||0),type=x.discountType||"percent";
+ editor.innerHTML='<header class="pos-item-head"><button type="button" data-item-back>←</button><b>Позиция</b><button type="button" data-item-save>Готово</button></header><div class="pos-item-body"><div class="pos-item-icon">'+esc(initials)+'</div><div class="pos-item-name"><b>'+esc(name)+'</b><span>Остаток: '+stock+'</span></div><label class="pos-item-label">ЦЕНА<input id="edit-line-price" type="number" min="0" step="0.01" value="'+Number(x.price||0)+'"></label><label class="pos-item-label">КОЛИЧЕСТВО<div class="pos-item-stepper"><button type="button" data-item-qty="-1">−</button><input id="edit-line-qty" type="number" min="1" step="1" value="'+Number(x.qty||1)+'"><button type="button" data-item-qty="1">＋</button></div></label><label class="pos-item-label">СКИДКА<div class="pos-item-discount"><input id="edit-line-discount" type="number" min="0" step="0.01" value="'+discount+'"><div class="pos-item-discount-modes"><button type="button" data-discount-type="percent" class="'+(type==="percent"?"active":"")+'">%</button><button type="button" data-discount-type="amount" class="'+(type==="amount"?"active":"")+'">▣</button></div></div></label><div class="pos-item-sum">Итого: 0 ₽</div><button type="button" class="pos-item-delete" data-item-delete>Удалить позицию</button></div>';
+ editor.classList.add("open");refreshEditorTotal();
+}
+editor.onclick=e=>{
+ if(e.target.closest("[data-item-back]")){editor.classList.remove("open");editingDraft=null;return}
+ if(e.target.closest("[data-item-save]")){
+  if(!editingDraft)return;
+  editingDraft.price=num(document.getElementById("edit-line-price").value);
+  editingDraft.qty=Math.max(1,Math.floor(Number(document.getElementById("edit-line-qty").value)||1));
+  editingDraft.discount=num(document.getElementById("edit-line-discount").value);
+  if(editingDraft.discountType!=="amount")editingDraft.discountType="percent";
+  if(editingDraft.discountType==="percent")editingDraft.discount=Math.min(100,editingDraft.discount);
+  draft[editingLine]=editingDraft;editingDraft=null;editor.classList.remove("open");drawLines();return;
+ }
+ if(e.target.closest("[data-item-delete]")){draft.splice(editingLine,1);editingDraft=null;editor.classList.remove("open");drawLines();return}
+ const q=e.target.closest("[data-item-qty]");
+ if(q){const input=document.getElementById("edit-line-qty");input.value=Math.max(1,(Number(input.value)||1)+Number(q.dataset.itemQty));if(editingDraft)editingDraft.qty=Number(input.value);refreshEditorTotal();return}
+ const mode=e.target.closest("[data-discount-type]");
+ if(mode&&editingDraft){
+  editingDraft.discountType=mode.dataset.discountType;
+  editor.querySelectorAll("[data-discount-type]").forEach(b=>b.classList.toggle("active",b===mode));
+  refreshEditorTotal();
+ }
+};
+editor.oninput=e=>{
+ if(!editingDraft)return;
+ if(e.target.id==="edit-line-price")editingDraft.price=num(e.target.value);
+ if(e.target.id==="edit-line-qty")editingDraft.qty=Math.max(1,Number(e.target.value)||1);
+ if(e.target.id==="edit-line-discount")editingDraft.discount=num(e.target.value);
+ refreshEditorTotal();
+};
+function drawLines(){
+ const el=document.getElementById("draftlines");if(!el)return;
+ el.innerHTML=draft.length?draft.map((x,i)=>{
+  const p=prod(x.productId),name=p?.name||"Товар",initials=(name.trim().split(/\\s+/).slice(0,2).map(s=>s[0]).join("")||"Т").toUpperCase(),colors=["#795548","#ff9800","#00bcd4","#2196e9","#f44336","#9c27b0","#009688"];
+  return '<div class="receipt-cart-row" data-pos-edit="'+i+'" role="button" tabindex="0"><span class="receipt-cart-num">'+(i+1)+'.</span><span class="receipt-cart-icon" style="background:'+colors[i%colors.length]+'">'+esc(initials)+'</span><div class="receipt-cart-info"><b>'+esc(name)+'</b><small>'+x.qty+' × '+fmt(x.price).replace(" ₽","")+'</small><div class="receipt-cart-qty"><button type="button" data-pos-dec="'+i+'">−</button><button type="button" data-pos-inc="'+i+'">＋</button><button type="button" data-pos-del="'+i+'">Убрать</button></div></div><strong>'+fmt(lineTotal(x)).replace(" ₽","")+'</strong></div>';
+ }).join(""):'<div class="pos-empty">Выберите товары из каталога</div>';
+ const total=cartTotal(),count=draft.reduce((s,x)=>s+x.qty,0);
+ document.getElementById("itotal").textContent=fmt(total).replace(" ₽","");
+ document.getElementById("posfooterTotal").textContent="Итого: "+fmt(total);
+ document.getElementById("posfootTotal").textContent=fmt(total);
+ document.getElementById("poscount").textContent=count+" товаров";
+ document.getElementById("basketbadge").textContent=count;
+}
+document.getElementById("posproducts").onclick=e=>{
+ const b=e.target.closest("[data-pos-add]");if(!b)return;
+ const p=prod(b.dataset.posAdd);if(!p)return;
+ const line=draft.find(x=>x.productId===p.id);
+ if(line)line.qty++;else draft.push({productId:p.id,qty:1,price:p.sellPrice||0,discount:0,discountType:"percent"});
+ drawLines();
+};
+document.getElementById("possearch").oninput=drawProducts;
+document.querySelector(".pos-tabs").onclick=e=>{
+ const b=e.target.closest("[data-postab]");if(!b)return;
+ document.querySelectorAll(".pos-tabs button").forEach(x=>x.classList.toggle("active",x===b));
+ const mode=b.dataset.postab;document.getElementById("possearchwrap").classList.toggle("visible",mode==="search"||mode==="barcode");
+ if(mode==="search"||mode==="barcode"){const input=document.getElementById("possearch");input.placeholder=mode==="barcode"?"Введите или отсканируйте штрихкод...":"Поиск товара по названию или артикулу...";input.focus()}
+ else if(mode==="add"){go("stock");close();toast("Добавьте новую позицию в разделе товаров")}
+ else{document.getElementById("possearch").value="";drawProducts()}
+};
+document.getElementById("draftlines").addEventListener("click",e=>{
+ const inc=e.target.closest("[data-pos-inc]"),dec=e.target.closest("[data-pos-dec]"),del=e.target.closest("[data-pos-del]");
+ if(inc){draft[Number(inc.dataset.posInc)].qty++;drawLines();return}
+ if(dec){const i=Number(dec.dataset.posDec);draft[i].qty--;if(draft[i].qty<=0)draft.splice(i,1);drawLines();return}
+ if(del){draft.splice(Number(del.dataset.posDel),1);drawLines();return}
+ const row=e.target.closest("[data-pos-edit]");
+ if(row&&e.currentTarget.contains(row)){
+  editingLine=Number(row.dataset.posEdit);
+  editingDraft={...draft[editingLine],discount:draft[editingLine].discount||0,discountType:draft[editingLine].discountType||"percent"};
+  renderItemEditor();
+ }
+});
+document.getElementById("draftlines").addEventListener("keydown",e=>{
+ if((e.key==="Enter"||e.key===" ")&&e.target.closest("[data-pos-edit]")&&!e.target.closest("button")){
+  e.preventDefault();const row=e.target.closest("[data-pos-edit]");editingLine=Number(row.dataset.posEdit);editingDraft={...draft[editingLine],discount:draft[editingLine].discount||0,discountType:draft[editingLine].discountType||"percent"};renderItemEditor();
+ }
+});
+document.getElementById("poscreate").onclick=()=>{
+ const items=draft.filter(x=>x.qty>0).map(x=>({productId:x.productId,qty:num(x.qty),price:num(x.qty)>0?lineTotal(x)/num(x.qty):0,listPrice:num(x.price),discount:num(x.discount||0),discountType:x.discountType||"percent"}));
+ if(!items.length)return toast("Добавьте товары в накладную");
+ for(const x of items)if(available(x.productId)<x.qty)return toast("Недостаточно свободного остатка: "+prod(x.productId).name);
+ const cid=document.getElementById("iclient").value,c=db.clients.find(x=>x.id===cid),total=items.reduce((s,x)=>s+x.qty*x.price,0);
+ db.invoices.push({id:uid(),number:"MO-"+String(db.invoices.length+1).padStart(5,"0"),clientId:cid,clientName:c?.name||"Розничный клиент",items,total,status:"Резерв",payment:document.getElementById("ipay").value,paid:0,note:document.getElementById("inote").value,cogs:0,createdAt:Date.now()});
+ save();closeModal();go("invoices");toast("Накладная создана, товар зарезервирован");
+};
+drawProducts();drawLines();
+}
+function closeInvoice(id){
+ const inv=db.invoices.find(x=>x.id===id);if(!inv||inv.status==="Закрыта")return;
+ try{
+  let cogs=0,plan=[],virtual=new Map(),lineCosts=[];
+  for(const x of inv.items){
+   let left=x.qty,lineCogs=0;
+   const batches=db.batches.filter(b=>b.productId===x.productId&&b.qty>0).sort((a,b)=>a.createdAt-b.createdAt);
+   for(const b of batches){
+    if(!left)break;
+    const avail=virtual.has(b.id)?virtual.get(b.id):b.qty;
+    const take=Math.min(left,avail);
+    if(take>0){virtual.set(b.id,avail-take);plan.push({batch:b,take});lineCogs+=take*b.unitCost;left-=take}
+   }
+   if(left)throw Error("Недостаточно остатка: "+(prod(x.productId)?.name||"товар"));
+   lineCosts.push(lineCogs);cogs+=lineCogs;
+  }
+  plan.forEach(p=>p.batch.qty-=p.take);
+  inv.items.forEach((x,i)=>{x.cogs=lineCosts[i];x.revenue=num(x.qty)*num(x.price);x.grossProfit=x.revenue-x.cogs});
+  inv.cogs=cogs;inv.revenue=inv.total;inv.grossProfit=inv.total-cogs;
+  inv.status="Закрыта";inv.closedAt=Date.now();inv.paid=inv.payment==="Отсрочка / долг"?0:inv.total;
+  db.movements.push({type:"sale",invoiceId:id,amount:inv.total,cogs,grossProfit:inv.grossProfit,createdAt:Date.now()});
+  save();render();toast("Продажа закрыта: выручка и прибыль рассчитаны по каждому товару")
+ }catch(e){toast(e.message)}
+}
+function showInvoice(id){
+const inv=db.invoices.find(x=>x.id===id);if(!inv)return;
+const colors=["#795548","#ff9800","#00bcd4","#2196e9","#f44336","#9c27b0","#009688"];
+const lines=[...inv.items].map((x,n)=>({x,n})).reverse();
+const rows=lines.map(({x,n},idx)=>{const p=prod(x.productId),name=p?.name||"Товар",initials=name.split(/\\s+/).slice(0,2).map(s=>s[0]).join("").toUpperCase(),sku=p?.sku||p?.article||"";return '<div class="receipt-row"><span class="receipt-num">'+(lines.length-idx)+'.</span><span class="receipt-icon" style="background:'+colors[n%colors.length]+'">'+esc(initials)+'</span><div class="receipt-info"><b>'+esc(name)+'</b><small>'+x.qty+' × '+fmt(x.price).replace(" ₽","")+(sku?' · '+esc(sku):"")+'</small></div><strong>'+fmt(x.qty*x.price).replace(" ₽","")+'</strong></div>'}).join("");
+modal("Чек",'<div class="receipt-screen"><div class="receipt-toolbar"><button type="button" id="receipt-back" aria-label="Назад">←</button><b>Чек</b><button type="button" id="receipt-note" aria-label="Комментарий">☏</button><button type="button" id="receipt-delete" aria-label="Удалить">▤</button></div><div class="receipt-lines">'+rows+'</div><div class="receipt-total">Итого: '+fmt(inv.total).replace(" ₽","")+'</div></div>',"Назад",closeModal);
+const m=document.querySelector(".modal");if(m)m.classList.add("receipt-modal");
+const back=document.getElementById("receipt-back");if(back)back.onclick=closeModal;
+const note=document.getElementById("receipt-note");if(note)note.onclick=()=>toast(inv.note||("Клиент: "+(inv.clientName||"Розничный клиент")+" · "+(inv.payment||"Оплата не указана")));
+const del=document.getElementById("receipt-delete");if(del)del.onclick=()=>{if(!confirm("Удалить накладную "+inv.number+"? Это действие нельзя отменить."))return;db.invoices=db.invoices.filter(x=>x.id!==id);save();closeModal();render();toast("Накладная удалена")};
+}
+function importExcel(){let input=document.getElementById("excelFile");if(!input){go("settings");setTimeout(importExcel,100);return}input.click();input.onchange=async()=>{const file=input.files[0];if(!file)return;try{const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});let added=0,updated=0;wb.SheetNames.forEach(sn=>{if(/авто|условия|дроп|сотруднич/i.test(sn))return;const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null});rows.forEach(row=>{let name="",prices=[];if(/электроника|аксессуар/i.test(sn)){if(typeof row[1]==="string"&&row[1].trim()){name=row[1].trim();prices=row.slice(2,5).filter(v=>typeof v==="number")}}else if(/dyson/i.test(sn)){if(typeof row[0]==="string"&&row[0].trim()){name=row[0].trim();prices=row.slice(1,4).filter(v=>typeof v==="number")}}if(!name||!prices.length)return;let p=db.products.find(x=>x.name.toLowerCase()===name.toLowerCase());if(p){p.sellPrice=prices[0];p.priceTiers=prices;updated++}else{db.products.push({id:uid(),name,category:/dyson/i.test(sn)?"Dyson":"Электроника и аксессуары",sellPrice:prices[0],priceTiers:prices,sku:""});added++}})});db.lastImport={name:file.name,at:Date.now()};save();go("stock");toast("Импорт готов: добавлено "+added+", обновлено "+updated)}catch(e){toast("Ошибка Excel: "+e.message)}}}
+function backup(){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.href=u;a.download="motovich-opt-backup.json";a.click();URL.revokeObjectURL(u)}
+function restore(){const i=document.createElement("input");i.type="file";i.accept=".json";i.onchange=async()=>{try{const x=JSON.parse(await i.files[0].text());if(!x.products||!x.invoices||!x.batches)throw Error();db=x;save();render();toast("Резервная копия восстановлена")}catch(e){toast("Неверный файл резервной копии")}};i.click()}
+function bind(){document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{const a=b.dataset.action;if(a==="new-invoice")newInvoice();if(a==="new-product")newProduct();if(a==="new-client")newClient();if(a==="new-purchase")newPurchase();if(a==="new-expense")newExpense();if(a==="close-invoice")closeInvoice(b.dataset.id);if(a==="view-invoice")showInvoice(b.dataset.id);if(a==="cancel")closeModal();if(a==="import-excel")importExcel();if(a==="backup")backup();if(a==="restore")restore();if(a==="clear"&&confirm("Удалить все данные из этого браузера?")){localStorage.removeItem(KEY);db={products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[]};render()}});const ps=document.getElementById("prodSearch");if(ps)ps.oninput=()=>document.getElementById("prodRows").innerHTML=productRows(db.products.filter(p=>(p.name+" "+p.category).toLowerCase().includes(ps.value.toLowerCase())));const is=document.getElementById("invSearch"),f=document.getElementById("invFilter");function filter(){document.getElementById("invRows").innerHTML=invoiceRows(db.invoices.filter(i=>(f.value==="all"||i.status===f.value)&&(i.number+" "+i.clientName).toLowerCase().includes(is.value.toLowerCase())))}if(is)is.oninput=filter;if(f)f.onchange=filter}
+async function boot(){load();if(setInitialCatalogStock())toast("Остатки каталога установлены: 1000 шт. на каждый товар");if(setAirPodsPro2PurchaseCost500())toast("Для AIR Pods PRO 2 Type-C Premium установлена закупочная стоимость 500 ₽");render();if(!db.products.length){try{const r=await fetch("../products.json");if(r.ok){const a=await r.json();db.products=a.map(p=>({id:String(p.id),name:p.name,category:p.section||p.category||"Без категории",sellPrice:Number(p.price)||0,priceTiers:p.prices||[],sku:String(p.id)}));setInitialCatalogStock();setAirPodsPro2PurchaseCost500();save();render();toast("Загружен каталог: каждому товару установлено 1000 шт.")}}catch(e){}}}
+boot();
+})();
+</script></body></html>
