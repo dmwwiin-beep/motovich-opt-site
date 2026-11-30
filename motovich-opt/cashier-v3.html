@@ -161,7 +161,37 @@ function qty(id){return db.batches.filter(b=>b.productId===id).reduce((s,b)=>s+n
 function reserved(id){return db.invoices.filter(i=>i.status==="Резерв").reduce((s,i)=>s+i.items.filter(x=>x.productId===id).reduce((a,x)=>a+x.qty,0),0)}
 function available(id){return Math.max(0,qty(id)-reserved(id))}
 function fifo(id,n){let left=n,cost=0,parts=[];const batches=db.batches.filter(b=>b.productId===id&&b.qty>0).sort((a,b)=>a.createdAt-b.createdAt);for(const b of batches){if(!left)break;const take=Math.min(left,b.qty);cost+=take*b.unitCost;parts.push({batch:b,take});left-=take}if(left)throw Error("Недостаточно остатка: "+(prod(id)?.name||"товар"));return {cost,parts}}
-function totals(){const sold=db.invoices.filter(i=>i.status==="Закрыта"),revenue=sold.reduce((s,i)=>s+i.total,0),cogs=sold.reduce((s,i)=>s+i.cogs,0),expenses=db.expenses.reduce((s,e)=>s+e.amount,0),stock=db.batches.reduce((s,b)=>s+b.qty*b.unitCost,0),stockQty=db.batches.reduce((s,b)=>s+b.qty,0);return {revenue,cogs,expenses,gross:revenue-cogs,net:revenue-cogs-expenses,stock,stockQty}}
+function projectedInvoiceCosts(){
+ const remaining=new Map(db.batches.map(b=>[b.id,num(b.qty)])),result=new Map();
+ const pending=db.invoices.filter(i=>i.status==="Резерв").slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+ const batchesByProduct=new Map();
+ db.batches.forEach(b=>{if(!batchesByProduct.has(b.productId))batchesByProduct.set(b.productId,[]);batchesByProduct.get(b.productId).push(b)});
+ batchesByProduct.forEach(list=>list.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)));
+ pending.forEach(inv=>{
+  let total=0,complete=true;
+  const items=inv.items.map(item=>{
+   let left=num(item.qty),cost=0;
+   for(const batch of batchesByProduct.get(item.productId)||[]){
+    if(!left)break;
+    const availableQty=remaining.get(batch.id)||0,take=Math.min(left,availableQty);
+    if(take>0){cost+=take*num(batch.unitCost);remaining.set(batch.id,availableQty-take);left-=take}
+   }
+   if(left>0)complete=false;
+   total+=cost;
+   return cost;
+  });
+  result.set(inv.id,{cogs:total,items,complete});
+ });
+ return result;
+}
+function totals(){
+ const active=db.invoices.filter(i=>i.status==="Закрыта"||i.status==="Резерв"),projected=projectedInvoiceCosts();
+ const revenue=active.reduce((s,i)=>s+num(i.total),0);
+ const cogs=active.reduce((s,i)=>s+(i.status==="Закрыта"?num(i.cogs):num(projected.get(i.id)?.cogs)),0);
+ const expenses=db.expenses.reduce((s,e)=>s+num(e.amount),0),stock=db.batches.reduce((s,b)=>s+num(b.qty)*num(b.unitCost),0),stockQty=db.batches.reduce((s,b)=>s+num(b.qty),0);
+ const reservedRevenue=db.invoices.filter(i=>i.status==="Резерв").reduce((s,i)=>s+num(i.total),0);
+ return {revenue,cogs,expenses,gross:revenue-cogs,net:revenue-cogs-expenses,stock,stockQty,reservedRevenue,reservedCount:db.invoices.filter(i=>i.status==="Резерв").length};
+}
 function title(p){return ({home:"Главная",invoices:"Накладные",stock:"Добавить товары",clients:"Клиенты",purchases:"Закупки",expenses:"Расходы",reports:"Чистая прибыль",settings:"Настройки"})[p]}
 function go(p){page=p;document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));document.getElementById("topTitle").textContent=title(p);render()}
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>go(b.dataset.page));
@@ -189,18 +219,22 @@ function clients(){return head("Клиенты","Контакты, истори�
 function purchases(){return head("Закупки","Каждое поступление создаёт отдельную FIFO-партию",button("+ Новая закупка","new-purchase"))+'<section class="panel"><div class="tablewrap"><table><thead><tr><th>Дата</th><th>Товар</th><th>Поставщик</th><th>Количество</th><th>Себестоимость/шт.</th><th>Сумма</th></tr></thead><tbody>'+(db.batches.length?db.batches.slice().sort((a,b)=>b.createdAt-a.createdAt).map(b=>'<tr><td>'+new Date(b.createdAt).toLocaleDateString("ru-RU")+'</td><td>'+esc(prod(b.productId)?.name||"Товар")+'</td><td>'+esc(b.supplier||"—")+'</td><td>'+b.qty+'</td><td>'+fmt(b.unitCost)+'</td><td>'+fmt(b.qty*b.unitCost)+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">Поступлений пока нет</td></tr>')+'</tbody></table></div></section>'}
 function expenses(){return head("Расходы","Доставка, аренда, зарплаты, комиссии и другие затраты",button("+ Добавить расход","new-expense"))+'<section class="panel"><div class="tablewrap"><table><thead><tr><th>Дата</th><th>Статья</th><th>Комментарий</th><th>Сумма</th></tr></thead><tbody>'+(db.expenses.length?db.expenses.slice().sort((a,b)=>b.createdAt-a.createdAt).map(e=>'<tr><td>'+new Date(e.createdAt).toLocaleDateString("ru-RU")+'</td><td>'+esc(e.category)+'</td><td>'+esc(e.note||"—")+'</td><td class="negative">− '+fmt(e.amount)+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">Расходов пока нет</td></tr>')+'</tbody></table></div></section>'}
 function reports(){
- const t=totals(),closed=db.invoices.filter(i=>i.status==="Закрыта"),max=Math.max(1,...closed.map(i=>i.total)),byProduct=new Map();
- closed.forEach(inv=>inv.items.forEach(x=>{
-  const id=x.productId,p=prod(id),row=byProduct.get(id)||{name:p?.name||"Товар",qty:0,revenue:0,cogs:0};
-  row.qty+=num(x.qty);row.revenue+=num(x.revenue??(x.qty*x.price));row.cogs+=num(x.cogs);byProduct.set(key,row);
+ const t=totals(),active=db.invoices.filter(i=>i.status==="Закрыта"||i.status==="Резерв"),projected=projectedInvoiceCosts(),max=Math.max(1,...active.map(i=>num(i.total))),byProduct=new Map();
+ active.forEach(inv=>inv.items.forEach((x,index)=>{
+  const id=x.productId,p=prod(id),row=byProduct.get(id)||{name:p?.name||x.productName||"Товар",qty:0,revenue:0,cogs:0};
+  const itemRevenue=num(x.revenue??(num(x.qty)*num(x.price)));
+  const itemCost=inv.status==="Закрыта"?num(x.cogs):num(projected.get(inv.id)?.items[index]);
+  row.qty+=num(x.qty);row.revenue+=itemRevenue;row.cogs+=itemCost;byProduct.set(id,row);
  }));
  const productRows=[...byProduct.values()].sort((a,b)=>(b.revenue-b.cogs)-(a.revenue-a.cogs));
+ const caption=t.reservedCount?"Включая созданные накладные; резервы предварительно":"По всем созданным и закрытым накладным";
  return head("Чистая прибыль","Выручка минус FIFO-себестоимость и внесённые расходы")
- +'<div class="cards">'+metric("Выручка",fmt(t.revenue),"Закрытые накладные")+metric("Себестоимость FIFO",fmt(t.cogs),"По списанным партиям")+metric("Валовая прибыль",fmt(t.gross),"Выручка минус себестоимость","positive")+metric("Чистая прибыль",fmt(t.net),"После внесённых расходов",t.net>=0?"positive":"negative")+'</div>'
- +'<section class="panel"><div class="panelhead"><h3>Прибыль по товарам</h3><span>Только закрытые накладные</span></div><div class="tablewrap"><table><thead><tr><th>Товар</th><th>Продано</th><th>Выручка</th><th>Себестоимость</th><th>Прибыль</th></tr></thead><tbody>'
- +(productRows.length?productRows.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td>'+x.qty+'</td><td>'+fmt(x.revenue)+'</td><td>'+fmt(x.cogs)+'</td><td class="'+(x.revenue-x.cogs>=0?"positive":"negative")+'"><b>'+fmt(x.revenue-x.cogs)+'</b></td></tr>').join(""):'<tr><td colspan="5" class="empty">Закрой первую накладную — здесь появится выручка и прибыль по каждому товару</td></tr>')
+ +'<div class="cards">'+metric("Выручка",fmt(t.revenue),t.reservedCount?"Закрытые + созданные накладные":"По всем накладным")+metric("Себестоимость FIFO",fmt(t.cogs),t.reservedCount?"Фактическая + расчёт по резервам":"По списанным партиям")+metric("Валовая прибыль",fmt(t.gross),caption,t.gross>=0?"positive":"negative")+metric("Чистая прибыль",fmt(t.net),t.reservedCount?"Предварительно с учётом резервов":"После внесённых расходов",t.net>=0?"positive":"negative")+'</div>'
+ +(t.reservedCount?'<div class="notice">В расчёт включено '+t.reservedCount+' незакрытых накладных на '+fmt(t.reservedRevenue)+'. Их выручка и ожидаемая FIFO-себестоимость уже учтены предварительно. После закрытия накладной предварительный расчёт станет фактическим.</div>':'')
+ +'<section class="panel"><div class="panelhead"><h3>Прибыль по товарам</h3><span>Закрытые + созданные накладные</span></div><div class="tablewrap"><table><thead><tr><th>Товар</th><th>Продано</th><th>Выручка</th><th>Себестоимость</th><th>Прибыль</th></tr></thead><tbody>'
+ +(productRows.length?productRows.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td>'+x.qty+'</td><td>'+fmt(x.revenue)+'</td><td>'+fmt(x.cogs)+'</td><td class="'+(x.revenue-x.cogs>=0?"positive":"negative")+'"><b>'+fmt(x.revenue-x.cogs)+'</b></td></tr>').join(""):'<tr><td colspan="5" class="empty">Создай первую накладную — здесь автоматически появятся выручка и прибыль по товарам</td></tr>')
  +'</tbody></table></div></section>'
- +'<div class="grid2"><section class="panel"><div class="panelhead"><h3>Продажи по накладным</h3><span>Последние 7</span></div>'+(closed.length?'<div class="chartbars">'+closed.slice(-7).map(i=>'<div class="barcol"><div class="bar" style="height:'+Math.max(4,i.total/max*100)+'%"></div><small>'+esc(i.number.slice(-4))+'</small></div>').join("")+'</div>':'<div class="empty">Нет данных для графика</div>')+'</section><section class="panel"><div class="panelhead"><h3>Структура финансов</h3></div><p>Выручка <b style="float:right">'+fmt(t.revenue)+'</b></p><p>Себестоимость <b style="float:right">'+fmt(t.cogs)+'</b></p><p>Расходы <b style="float:right">'+fmt(t.expenses)+'</b></p><hr style="border-color:var(--line)"><p>Чистая прибыль <b class="'+(t.net>=0?"positive":"negative")+'" style="float:right">'+fmt(t.net)+'</b></p></section></div>'
+ +'<div class="grid2"><section class="panel"><div class="panelhead"><h3>Продажи по накладным</h3><span>Последние 7</span></div>'+(active.length?'<div class="chartbars">'+active.slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).slice(-7).map(i=>'<div class="barcol"><div class="bar" style="height:'+Math.max(4,i.total/max*100)+'%"></div><small>'+esc(i.number.slice(-4))+'</small></div>').join("")+'</div>':'<div class="empty">Нет данных для графика</div>')+'</section><section class="panel"><div class="panelhead"><h3>Структура финансов</h3></div><p>Выручка <b style="float:right">'+fmt(t.revenue)+'</b></p><p>Себестоимость <b style="float:right">'+fmt(t.cogs)+'</b></p><p>Расходы <b style="float:right">'+fmt(t.expenses)+'</b></p><hr style="border-color:var(--line)"><p>Чистая прибыль <b class="'+(t.net>=0?"positive":"negative")+'" style="float:right">'+fmt(t.net)+'</b></p></section></div>'
 }
 function settings(){return head("Настройки","Импорт прайса, экспорт данных и подключение облачной базы")+'<section class="panel"><div class="panelhead"><h3>Импорт каталога из Excel</h3></div><p class="muted">Текущий формат поддержан: лист «Электроника|Аксессуары» — название во 2-й колонке, цены в 3–5-й; лист «Dyson» — название в 1-й колонке, цены во 2–4-й. Автотовары и инструкции пропускаются. Цены загружаются как цены продажи, закупка и остаток остаются пустыми.</p><input type="file" id="excelFile" class="field" accept=".xlsx,.xls,.csv"><p class="muted" style="font-size:11px">Импорт объединяет товары по точному совпадению названия.</p><button class="btn" data-action="import-excel">Выбрать Excel</button></section><section class="panel"><div class="panelhead"><h3>Резервная копия</h3></div><div class="actions">'+button("Скачать копию","backup")+button("Восстановить из файла","restore","secondary")+'</div></section><section class="panel"><div class="panelhead"><h3>Облачная синхронизация</h3><span class="pill yellow">Не подключена</span></div><p class="muted">Для совместной работы на iPhone и компьютере понадобится отдельный защищённый Supabase-проект, авторизация сотрудников и правила доступа. SQL-фундамент будет в файле schema.sql. Не размещай секретный service-role ключ в браузере.</p><p class="muted" style="font-size:11px">Сейчас данные хранятся только в этом браузере. До подключения облака не используй систему для параллельной работы нескольких кассиров.</p></section><section class="panel"><p>Товаров: <b>'+db.products.length+'</b> · Поступлений: <b>'+db.batches.length+'</b> · Накладных: <b>'+db.invoices.length+'</b></p><button class="btn danger" data-action="clear">Очистить локальные данные</button></section>'}
 function modal(title,body,ok,fn){const root=document.getElementById("modalroot");root.innerHTML='<div class="modalback" id="modalback"><div class="modal"><h2>'+title+'</h2>'+body+'<div class="modalfoot"><button class="btn ghost" data-action="cancel">Отмена</button><button class="btn" id="modalok">'+ok+'</button></div></div></div>';root.querySelector("#modalback").onclick=e=>{if(e.target.id==="modalback")closeModal()};root.querySelector("#modalok").onclick=fn}
@@ -445,6 +479,6 @@ function boot(){
  render();
 }
 boot();
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261130-20").catch(()=>{}));
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261130-21").catch(()=>{}));
 })();
 </script></body></html>
