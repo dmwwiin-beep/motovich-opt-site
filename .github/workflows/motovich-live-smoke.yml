@@ -113,14 +113,14 @@ jobs:
             echo "::warning title=TWA release blocker::Root Digital Asset Links is not publicly available at https://dmwwiin-beep.github.io/.well-known/assetlinks.json (HTTP $status). This does not break the web PWA, but the verified full-screen TWA release requires a root-site repository or a custom domain."
           fi
       - name: Verify published MOTOVICH OPT catalog
-        if: ${{ github.event_name == 'workflow_run' }}
+        
         run: |
           node <<'NODE'
           const assert = require('node:assert/strict');
           const base = 'https://dmwwiin-beep.github.io/motovich-opt-site/motovich-opt';
           async function get(path) {
             let last;
-            for (let i = 0; i < 10; i++) {
+            for (let i = 0; i < 30; i++) {
               try {
                 const r = await fetch(base + '/' + path + '?verify=' + Date.now(), {
                   cache: 'no-store',
@@ -135,7 +135,7 @@ jobs:
           }
           (async () => {
             const [html, raw] = await Promise.all([
-              get('cashier-short.html'),
+              get('cashier-v2.html'),
               get('catalog.json'),
             ]);
             const catalog = JSON.parse(raw);
