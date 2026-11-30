@@ -109,7 +109,7 @@ function cloudOverlay(){
   const email=document.getElementById("moAuthEmail").value.trim(),err=document.getElementById("moAuthError");
   if(!email){err.textContent="Введи электронную почту.";return}
   err.textContent="Отправляем письмо…";
-  const {error}=await moSupabase.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+  const {error}=await moSupabase.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:"https://dmwwiin-beep.github.io/motovich-opt-site/motovich-opt/"}});
   if(error){err.textContent=error.message;return}
   document.getElementById("moOtpWrap").hidden=false;document.getElementById("moAuthVerify").hidden=false;
   document.getElementById("moAuthSend").textContent="Отправить код ещё раз";err.textContent="Письмо отправлено. Введи код из письма Supabase.";
@@ -514,6 +514,6 @@ function boot(){
 }
 boot();
 initCloud().catch(e=>{console.error("Cloud init",e);cloudSetStatus("Ошибка подключения")});
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261130-21").catch(()=>{}));
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261130-22").catch(()=>{}));
 })();
 </script></body></html>
