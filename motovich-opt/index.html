@@ -92,23 +92,36 @@ const CATALOG_VERSION="motovich-catalog-reset-v2-20261130";
 
 let db={products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{business:"MOTOVICH OPT"}},page="invoices",draft=[];
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function normalizeDatabase(){
+  db.products=Array.isArray(db.products)?db.products:[];
+  db.clients=Array.isArray(db.clients)?db.clients:[];
+  db.batches=Array.isArray(db.batches)?db.batches:[];
+  db.invoices=Array.isArray(db.invoices)?db.invoices:[];
+  db.expenses=Array.isArray(db.expenses)?db.expenses:[];
+  db.movements=Array.isArray(db.movements)?db.movements:[];
+  db.settings=db.settings&&typeof db.settings==="object"?db.settings:{business:"MOTOVICH OPT"};
+  db.invoices.forEach(inv=>{if(!Array.isArray(inv.items))inv.items=[];if(typeof inv.total!=="number")inv.total=Number(inv.total)||0;});
+ }
 function load(){
  try{
   const current=JSON.parse(localStorage.getItem(KEY)||"null");
-  if(current){db=Object.assign(db,current);return}
-  const legacy=JSON.parse(localStorage.getItem("motovichOptAccountingV1")||"null");
-  if(!legacy)return;
-  const oldNames={};
-  (legacy.products||[]).forEach(p=>oldNames[String(p.id)]=p.name||"Ранее учтённый товар");
-  db=Object.assign(db,{
-   products:[],batches:[],clients:legacy.clients||[],
-   invoices:(legacy.invoices||[]).map(inv=>({...inv,items:(inv.items||[]).map(item=>({...item,productName:item.productName||oldNames[String(item.productId)]||"Ранее учтённый товар"}))})),
-   expenses:legacy.expenses||[],movements:legacy.movements||[],
-   settings:Object.assign({business:"MOTOVICH OPT"},legacy.settings||{}),
-   legacyProductNames:oldNames
-  });
-  save();
- }catch(e){console.error("Local database migration failed",e)}
+  if(current)db=Object.assign(db,current);
+  else{
+   const legacy=JSON.parse(localStorage.getItem("motovichOptAccountingV1")||"null");
+   if(legacy){
+    const oldNames={};
+    (Array.isArray(legacy.products)?legacy.products:[]).forEach(p=>oldNames[String(p.id)]=p.name||"Ранее учтённый товар");
+    db=Object.assign(db,{
+     products:[],batches:[],clients:legacy.clients||[],
+     invoices:(legacy.invoices||[]).map(inv=>({...inv,items:(inv.items||[]).map(item=>({...item,productName:item.productName||oldNames[String(item.productId)]||"Ранее учтённый товар"}))})),
+     expenses:legacy.expenses||[],movements:legacy.movements||[],
+     settings:Object.assign({business:"MOTOVICH OPT"},legacy.settings||{}),
+     legacyProductNames:oldNames
+    });
+   }
+  }
+ }catch(e){console.error("Local database load/migration failed",e)}
+ normalizeDatabase();
 }
 function setInitialCatalogStock(){
  if(db.settings?.catalogStock1000Applied)return false;
@@ -155,7 +168,18 @@ document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>go(b.dataset.p
 function head(h,s,a){return '<div class="pagehead"><div><h1>'+h+'</h1><p>'+s+'</p></div>'+(a||"")+'</div>'}
 function button(t,a,c){return '<button class="btn '+(c||"")+'" data-action="'+a+'">'+t+'</button>'}
 function metric(l,v,s,c){return '<div class="metric"><div class="label">'+l+'</div><strong class="'+(c||"")+'">'+v+'</strong><small>'+s+'</small></div>'}
-function render(){const r=document.getElementById("view");r.innerHTML=({home:home,invoices:invoices,stock:stock,clients:clients,purchases:purchases,expenses:expenses,reports:reports,settings:settings})[page]();bind()}
+function render(){
+ const r=document.getElementById("view");
+ try{
+  normalizeDatabase();
+  if(!({home:home,invoices:invoices,stock:stock,clients:clients,purchases:purchases,expenses:expenses,reports:reports,settings:settings})[page])page="invoices";
+  r.innerHTML=({home:home,invoices:invoices,stock:stock,clients:clients,purchases:purchases,expenses:expenses,reports:reports,settings:settings})[page]();
+  bind();
+ }catch(e){
+  console.error("MOTOVICH render error",e);
+  r.innerHTML='<section class="panel"><h2>Не удалось загрузить экран</h2><p class="muted">Данные каталога сохранены. Обнови страницу или открой раздел «Накладные» ещё раз.</p><button class="btn" onclick="location.reload()">Перезагрузить</button></section>';
+ }
+}
 function home(){const t=totals(),recent=db.invoices.filter(i=>i.status==="Закрыта").slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,6);return head("Добро пожаловать в MOTOVICH OPT","Сводка по продажам, складу и деньгам",button("+ Новая накладная","new-invoice"))+'<div class="notice">Первая версия системы. Данные сейчас сохраняются в этом браузере. Для совместной работы сотрудников и синхронизации iPhone/компьютера следующим этапом подключим защищённую облачную базу.</div><div class="cards">'+metric("Выручка",fmt(t.revenue),"По закрытым накладным")+metric("Валовая прибыль",fmt(t.gross),"Выручка минус FIFO-себестоимость","positive")+metric("Чистая прибыль",fmt(t.net),"После внесённых расходов",t.net>=0?"positive":"negative")+metric("Остаток склада",fmt(t.stock),fmt(t.stockQty)+" шт. по себестоимости")+'</div><div class="grid2"><section class="panel"><div class="panelhead"><h3>Последние продажи</h3><span>'+recent.length+' последних операций</span></div>'+(recent.length?'<div class="tablewrap"><table><thead><tr><th>Накладная</th><th>Клиент</th><th>Сумма</th><th>Валовая прибыль</th></tr></thead><tbody>'+recent.map(i=>'<tr><td>'+esc(i.number)+'</td><td>'+esc(i.clientName)+'</td><td>'+fmt(i.total)+'</td><td class="positive">'+fmt(i.total-i.cogs)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Пока нет закрытых продаж</div>')+'</section><section class="panel"><div class="panelhead"><h3>Быстрые действия</h3></div><div class="actions" style="display:grid">'+button("＋ Создать накладную","new-invoice")+button("＋ Добавить закупку","new-purchase","secondary")+button("＋ Добавить расход","new-expense","secondary")+button("⇧ Импортировать Excel","import-excel","ghost")+'</div><p class="muted" style="font-size:11px;margin-top:14px">При закрытии накладной товар списывается из самой ранней партии поступления.</p></section></div>'}
 function invoices(){return head("Накладные и касса","Создавай документы, резервируй товар и закрывай продажи",button("+ Новая накладная","new-invoice"))+'<section class="panel"><div class="searchrow"><input class="field search" id="invSearch" placeholder="Поиск по номеру или клиенту..."><select class="field" id="invFilter"><option value="all">Все статусы</option><option>Резерв</option><option>Закрыта</option><option>Отменена</option></select></div><div class="tablewrap"><table><thead><tr><th>Номер</th><th>Дата</th><th>Клиент</th><th>Позиций</th><th>Сумма</th><th>Статус</th><th></th></tr></thead><tbody id="invRows">'+invoiceRows(db.invoices)+'</tbody></table></div></section>'}
 function invoiceRows(rows){if(!rows.length)return '<tr><td colspan="7" class="empty">Накладных пока нет</td></tr>';return rows.slice().sort((a,b)=>b.createdAt-a.createdAt).map(i=>'<tr><td><b>'+esc(i.number)+'</b></td><td>'+new Date(i.createdAt).toLocaleDateString("ru-RU")+'</td><td>'+esc(i.clientName)+'</td><td>'+i.items.length+'</td><td>'+fmt(i.total)+'</td><td><span class="pill '+(i.status==="Закрыта"?"green":i.status==="Отменена"?"red":"yellow")+'">'+i.status+'</span></td><td>'+(i.status==="Резерв"?'<button class="btn" data-action="close-invoice" data-id="'+i.id+'">Закрыть</button>':'<button class="btn ghost" data-action="view-invoice" data-id="'+i.id+'">Открыть</button>')+'</td></tr>').join("")}
@@ -391,6 +415,8 @@ function restore(){const i=document.createElement("input");i.type="file";i.accep
 function bind(){document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{const a=b.dataset.action;if(a==="new-invoice")newInvoice();if(a==="new-product")newProduct();if(a==="new-client")newClient();if(a==="new-purchase")newPurchase();if(a==="new-expense")newExpense();if(a==="close-invoice")closeInvoice(b.dataset.id);if(a==="view-invoice")showInvoice(b.dataset.id);if(a==="cancel")closeModal();if(a==="import-excel")importExcel();if(a==="backup")backup();if(a==="restore")restore();if(a==="clear"&&confirm("Удалить все данные из этого браузера?")){localStorage.removeItem(KEY);db={products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[]};render()}});const ps=document.getElementById("prodSearch");if(ps)ps.oninput=()=>document.getElementById("prodRows").innerHTML=productRows(db.products.filter(p=>(p.name+" "+p.category).toLowerCase().includes(ps.value.toLowerCase())));const is=document.getElementById("invSearch"),f=document.getElementById("invFilter");function filter(){document.getElementById("invRows").innerHTML=invoiceRows(db.invoices.filter(i=>(f.value==="all"||i.status===f.value)&&(i.number+" "+i.clientName).toLowerCase().includes(is.value.toLowerCase())))}if(is)is.oninput=filter;if(f)f.onchange=filter}
 function boot(){
  load();
+ page="invoices";
+ const titleEl=document.getElementById("topTitle");if(titleEl)titleEl.textContent="Накладные";
  const idsMatch=db.products.length===BUILTIN_CATALOG.length&&BUILTIN_CATALOG.every((p,i)=>String(db.products[i]?.id)===String(p.id)&&db.products[i]?.name===p.name);
  if(db.settings?.catalogVersion!==CATALOG_VERSION||!idsMatch){
   const catalog=BUILTIN_CATALOG;
@@ -418,6 +444,6 @@ function boot(){
  }
  render();
 }
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261130-17").catch(()=>{}));
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261130-18").catch(()=>{}));
 })();
 </script></body></html>
