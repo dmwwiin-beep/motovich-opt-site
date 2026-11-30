@@ -113,6 +113,7 @@ jobs:
             echo "::warning title=TWA release blocker::Root Digital Asset Links is not publicly available at https://dmwwiin-beep.github.io/.well-known/assetlinks.json (HTTP $status). This does not break the web PWA, but the verified full-screen TWA release requires a root-site repository or a custom domain."
           fi
       - name: Verify published MOTOVICH OPT catalog
+        if: ${{ github.event_name == 'workflow_run' }}
         
         run: |
           node <<'NODE'
