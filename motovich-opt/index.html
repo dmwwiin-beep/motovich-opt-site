@@ -94,12 +94,12 @@ const BUILTIN_CATALOG=[{"id":"00146","sku":"00146","name":"AirPods Pro 2 bluetru
 const CATALOG_VERSION="motovich-catalog-reset-v2-20261130";
 
 let db={products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{business:"MOTOVICH OPT"}},page="invoices",draft=[];
-function save(){localStorage.setItem(KEY,JSON.stringify(db));if(moCloudReady)scheduleCloudSave()}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));if(moCloudReady){moCloudDirty=true;scheduleCloudSave()}}
 
 /* Cloud persistence: one private JSON state row per authenticated owner */
 const MO_SUPABASE_URL="https://yldorepyptrjrlldirnr.supabase.co";
 const MO_SUPABASE_KEY="sb_publishable_Biim8kI0IwhBIZremqL0rg_cJfSuvx8";
-let moSupabase=null,moCloudReady=false,moCloudTimer=null,moCloudBusy=false,moCloudUser=null;
+let moSupabase=null,moCloudReady=false,moCloudTimer=null,moCloudBusy=false,moCloudUser=null,moCloudDirty=false,moCloudUpdatedAt=null,moCloudPoller=null;
 function cloudOverlay(){
  let el=document.getElementById("moCloudAuth");if(el)return el;
  el=document.createElement("div");el.id="moCloudAuth";el.className="cloud-auth";
@@ -127,30 +127,54 @@ function cloudOverlay(){
 function cloudSetStatus(text){const e=document.getElementById("cloudStatus");if(e)e.textContent=text;const a=document.getElementById("appStatus");if(a)a.textContent=text==="Облако синхронизировано"||text==="Облако подключено"?"● Облако подключено":text==="Сохранение…"?"● Синхронизация…":"● Ожидает входа"}
 async function cloudLoadOrSeed(user){
  moCloudUser=user;cloudSetStatus("Синхронизация…");
- const {data,error}=await moSupabase.from("mo_app_state").select("state").eq("user_id",user.id).maybeSingle();
+ const {data,error}=await moSupabase.from("mo_app_state").select("state,updated_at").eq("user_id",user.id).maybeSingle();
  if(error){document.getElementById("moAuthError")&&(document.getElementById("moAuthError").textContent="Не удалось прочитать облачные данные: "+error.message);cloudSetStatus("Ошибка облака: "+error.message);return}
  if(data&&data.state&&typeof data.state==="object"){
   db=Object.assign({products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{}},data.state);
-  normalizeDatabase();localStorage.setItem(KEY,JSON.stringify(db));render();
+  moCloudUpdatedAt=data.updated_at||null;normalizeDatabase();localStorage.setItem(KEY,JSON.stringify(db));render();
  }else{
-  const {error:upErr}=await moSupabase.from("mo_app_state").upsert({user_id:user.id,state:db,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  const stamp=new Date().toISOString();
+  const {error:upErr}=await moSupabase.from("mo_app_state").upsert({user_id:user.id,state:db,updated_at:stamp},{onConflict:"user_id"});
   if(upErr){document.getElementById("moAuthError")&&(document.getElementById("moAuthError").textContent="Не удалось сохранить начальные данные: "+upErr.message);cloudSetStatus("Ошибка облака: "+upErr.message);return}
+  moCloudUpdatedAt=stamp;
  }
- moCloudReady=true;document.getElementById("moCloudAuth")?.remove();cloudSetStatus("Облако подключено");
+ moCloudReady=true;moCloudDirty=false;document.getElementById("moCloudAuth")?.remove();cloudSetStatus("Облако синхронизировано");startCloudRefresh();
 }
 function scheduleCloudSave(){
- if(!moCloudReady||!moCloudUser||moCloudBusy)return;
- clearTimeout(moCloudTimer);moCloudTimer=setTimeout(cloudSaveNow,900);
+ if(!moCloudReady||!moCloudUser)return;
+ moCloudDirty=true;clearTimeout(moCloudTimer);moCloudTimer=setTimeout(cloudSaveNow,900);
 }
 async function cloudSaveNow(){
- if(!moCloudReady||!moCloudUser||moCloudBusy)return;
+ if(!moCloudReady||!moCloudUser||moCloudBusy||!moCloudDirty)return;
  moCloudBusy=true;cloudSetStatus("Сохранение…");
  try{
-  const {error}=await moSupabase.from("mo_app_state").upsert({user_id:moCloudUser.id,state:db,updated_at:new Date().toISOString()},{onConflict:"user_id"});
-  if(error)throw error;
+  while(moCloudDirty){
+   moCloudDirty=false;
+   const stamp=new Date().toISOString();
+   const snapshot=JSON.parse(JSON.stringify(db));
+   const {error}=await moSupabase.from("mo_app_state").upsert({user_id:moCloudUser.id,state:snapshot,updated_at:stamp},{onConflict:"user_id"});
+   if(error)throw error;
+   moCloudUpdatedAt=stamp;
+  }
   cloudSetStatus("Облако синхронизировано");
- }catch(e){console.error("MOTOVICH cloud save",e);cloudSetStatus("Ошибка облака: "+(e?.message||String(e)).slice(0,100))}
- finally{moCloudBusy=false}
+ }catch(e){moCloudDirty=true;console.error("MOTOVICH cloud save",e);cloudSetStatus("Ошибка облака: "+(e?.message||String(e)).slice(0,100))}
+ finally{moCloudBusy=false;if(moCloudDirty)scheduleCloudSave()}
+}
+async function refreshCloudState(){
+ if(!moCloudReady||!moCloudUser||moCloudBusy||moCloudDirty||document.visibilityState==="hidden")return;
+ try{
+  const {data,error}=await moSupabase.from("mo_app_state").select("state,updated_at").eq("user_id",moCloudUser.id).maybeSingle();
+  if(error)throw error;
+  if(data?.state&&data.updated_at&&(!moCloudUpdatedAt||data.updated_at>moCloudUpdatedAt)){
+   db=Object.assign({products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{}},data.state);
+   moCloudUpdatedAt=data.updated_at;normalizeDatabase();localStorage.setItem(KEY,JSON.stringify(db));render();cloudSetStatus("Облако синхронизировано");
+  }
+ }catch(e){console.warn("MOTOVICH cloud refresh",e);cloudSetStatus("Ошибка облака: "+(e?.message||String(e)).slice(0,100))}
+}
+function startCloudRefresh(){
+ if(moCloudPoller)clearInterval(moCloudPoller);
+ moCloudPoller=setInterval(refreshCloudState,8000);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshCloudState()});
 }
 async function initCloud(){
  if(!window.supabase?.createClient){cloudSetStatus("Не загрузился модуль облака");return}
@@ -260,7 +284,7 @@ function reports(){
  const t=totals(),closed=db.invoices.filter(i=>i.status==="Закрыта"),max=Math.max(1,...closed.map(i=>i.total)),byProduct=new Map();
  closed.forEach(inv=>inv.items.forEach(x=>{
   const id=x.productId,p=prod(id),row=byProduct.get(id)||{name:p?.name||"Товар",qty:0,revenue:0,cogs:0};
-  row.qty+=num(x.qty);row.revenue+=num(x.revenue??(x.qty*x.price));row.cogs+=num(x.cogs);byProduct.set(key,row);
+  row.qty+=num(x.qty);row.revenue+=num(x.revenue??(x.qty*x.price));row.cogs+=num(x.cogs);byProduct.set(id,row);
  }));
  const productRows=[...byProduct.values()].sort((a,b)=>(b.revenue-b.cogs)-(a.revenue-a.cogs));
  return head("Чистая прибыль","Выручка минус FIFO-себестоимость и внесённые расходы")
@@ -485,31 +509,10 @@ function boot(){
  load();
  page="invoices";
  const titleEl=document.getElementById("topTitle");if(titleEl)titleEl.textContent="Накладные";
- const idsMatch=db.products.length===BUILTIN_CATALOG.length&&BUILTIN_CATALOG.every((p,i)=>String(db.products[i]?.id)===String(p.id)&&db.products[i]?.name===p.name);
- if(db.settings?.catalogVersion!==CATALOG_VERSION||!idsMatch){
-  const catalog=BUILTIN_CATALOG;
-  db.products=catalog.map(p=>({id:String(p.id),sku:String(p.sku||p.id),name:p.name,category:p.category||"Без категории",sellPrice:Number(p.sellPrice)||0,purchasePrice:Number(p.purchasePrice)||0,priceTiers:[Number(p.sellPrice)||0]}));
-  db.batches=[];
-  const now=Date.now();
-  catalog.forEach((p,i)=>db.batches.push({id:uid(),productId:String(p.id),qty:1000,unitCost:Number(p.purchasePrice)||0,supplier:"Начальный остаток — закупочная цена из прайса",createdAt:now+i}));
-  const byName=new Map(catalog.map(p=>[String(p.name).trim().toLowerCase(),String(p.id)]));
-  db.invoices.forEach(inv=>(inv.items||[]).forEach(item=>{
-   const oldName=item.productName||db.legacyProductNames?.[String(item.productId)];
-   if(oldName){
-    item.productName=oldName;
-    const matched=byName.get(String(oldName).trim().toLowerCase());
-    if(matched)item.productId=matched;
-   }
-  }));
-  db.settings=db.settings||{};
-  db.settings.catalogVersion=CATALOG_VERSION;
-  db.settings.catalog70Imported=true;
-  db.settings.catalogStock1000Applied=true;
-  db.settings.catalogSource="Прайс пользователя — 70 позиций";
-  delete db.legacyProductNames;
-  save();
-  toast("Каталог заменён: 70 товаров. Старые товары удалены, закупочные цены и остатки загружены");
- }
+ // Never replace a live user's catalog or stock during application startup.
+ // Seed only metadata; products and opening inventory are entered/imported explicitly.
+ db.settings=db.settings||{};
+ if(!db.settings.catalogVersion){db.settings.catalogVersion=CATALOG_VERSION;save()}
  render();
 }
 boot();
