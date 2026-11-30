@@ -1,6 +1,6 @@
-const CACHE="motovich-opt-accounting-v16";
+const CACHE="motovich-opt-accounting-v17";
 self.addEventListener("install",event=>{
-  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(["./","./index.html","./cashier.html","./cashier-short.html","./manifest.webmanifest","./catalog.json"])).then(()=>self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(["./","./index.html","./cashier.html","./cashier-short.html","./cashier-v2.html","./manifest.webmanifest","./catalog.json"])).then(()=>self.skipWaiting()));
 });
 self.addEventListener("activate",event=>{
   event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
