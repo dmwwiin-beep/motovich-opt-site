@@ -1,0 +1,9 @@
+{
+  "name": "MOTOVICH OPT — Учёт бизнеса",
+  "short_name": "MOTOVICH OPT",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0e1016",
+  "theme_color": "#11131a",
+  "lang": "ru"
+}
