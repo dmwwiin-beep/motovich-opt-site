@@ -40,3 +40,8 @@ alter table public.mo_stock_movements enable row level security;
 alter table public.mo_expenses enable row level security;
 create policy "mo_profiles_self_read" on public.mo_profiles for select using(user_id=auth.uid());
 -- Add company/tenant membership and restrictive RLS policies before inviting staff.
+
+-- Keep the privileged close RPC unavailable until tenant membership and authorization checks are installed.
+revoke all on function public.mo_close_invoice(uuid) from public;
+revoke all on function public.mo_close_invoice(uuid) from anon;
+revoke all on function public.mo_close_invoice(uuid) from authenticated;
