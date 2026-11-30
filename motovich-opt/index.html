@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#11131a"><title>MOTOVICH OPT — учёт бизнеса</title><link rel="manifest" href="manifest.webmanifest"><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#11131a"><title>MOTOVICH OPT — учёт бизнеса</title><link rel="manifest" href="manifest.webmanifest"><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
 :root{--bg:#0e1016;--panel:#171a23;--panel2:#202432;--line:#2b3040;--muted:#929bad;--text:#f4f6fb;--accent:#a78bfa;--green:#48d6a0;--red:#ff7584;--amber:#f5bd62}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0}.app{min-height:100vh;display:grid;grid-template-columns:238px 1fr}.side{background:#12151d;border-right:1px solid var(--line);padding:24px 15px;display:flex;flex-direction:column;gap:22px}.brand{display:flex;align-items:center;gap:11px;padding:0 8px}.mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#a78bfa,#6d4bd4);display:grid;place-items:center;font-weight:900;font-size:19px}.brand b{font-size:15px;letter-spacing:.5px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.2px;margin-top:2px}.navlabel{color:#697184;text-transform:uppercase;font-size:10px;letter-spacing:1.5px;padding:0 12px}.nav{display:grid;gap:5px}.nav button{width:100%;text-align:left;color:#b6bdcc;background:transparent;padding:11px 12px;border-radius:10px;display:flex;gap:12px;align-items:center}.nav button:hover,.nav button.active{background:#252437;color:white}.nav button.active{box-shadow:inset 3px 0 var(--accent)}.nav i{font-style:normal;width:18px;text-align:center}.sidefoot{margin-top:auto;color:var(--muted);font-size:11px;padding:10px}.main{min-width:0}.topbar{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;background:#0e1016ed;backdrop-filter:blur(14px);z-index:5}.crumb{color:var(--muted);font-size:11px}.status{border:1px solid var(--line);padding:7px 10px;border-radius:30px;color:var(--amber);font-size:11px}.avatar{width:34px;height:34px;border-radius:50%;background:#30284a;display:grid;place-items:center;color:#d9ccff;font-weight:700}.content{max-width:1440px;margin:auto;padding:28px 30px 60px}.pagehead{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:22px}.pagehead h1{font-size:25px;margin:0 0 5px}.pagehead p{margin:0;color:var(--muted)}.actions{display:flex;gap:9px;flex-wrap:wrap}.btn{background:var(--accent);color:#171320;padding:10px 15px;border-radius:9px;font-weight:700}.btn.secondary{background:#272c39;color:#e6e9f2;border:1px solid var(--line)}.btn.ghost{background:transparent;color:#c7cddd;border:1px solid var(--line)}.btn.danger{background:#48252d;color:#ffb5bd}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:17px}.metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}.metric{padding:17px}.metric .label{color:var(--muted);font-size:12px}.metric strong{display:block;font-size:23px;margin:8px 0 3px;letter-spacing:-.5px}.metric small{color:var(--muted);font-size:11px}.positive{color:var(--green)!important}.negative{color:var(--red)!important}.grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:15px}.panel{padding:17px;margin-bottom:15px;min-width:0}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.panelhead h3{margin:0;font-size:15px}.panelhead span{color:var(--muted);font-size:11px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th{text-align:left;color:#8e97a8;font-size:11px;padding:10px;border-bottom:1px solid var(--line)}td{padding:11px 10px;border-bottom:1px solid #252a35;font-size:12px}tr:last-child td{border-bottom:0}.muted{color:var(--muted)}.pill{display:inline-flex;padding:4px 8px;border-radius:20px;font-size:10px;background:#282c38;color:#bfc7d6}.pill.green{background:#173b33;color:#74e0b7}.pill.yellow{background:#45371f;color:#f5cb7c}.pill.red{background:#45242b;color:#ff9eaa}.searchrow{display:flex;gap:9px;margin-bottom:13px;flex-wrap:wrap}.field{background:#10131a;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px 12px;min-width:0}.field:focus{outline:1px solid var(--accent);border-color:var(--accent)}.search{flex:1;min-width:180px}.empty{padding:28px;text-align:center;color:var(--muted)}.notice{padding:12px 14px;background:#29243a;border:1px solid #463b63;color:#d8cdf8;border-radius:10px;font-size:12px;margin-bottom:15px}.modalback{position:fixed;inset:0;background:#05060acc;display:grid;place-items:center;padding:16px;z-index:20}.modal{width:min(740px,100%);max-height:90vh;overflow:auto;background:#181b25;border:1px solid #34394a;border-radius:16px;padding:21px}.modal h2{margin:0 0 17px;font-size:20px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.formgroup{display:grid;gap:6px}.formgroup label{font-size:11px;color:var(--muted)}.formgroup input,.formgroup select{width:100%}.formgroup.full{grid-column:1/-1}.modalfoot{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}.lineitem{display:grid;grid-template-columns:minmax(0,1fr) 70px 100px 32px;gap:7px;margin:8px 0}.lineitem select,.lineitem input{width:100%;min-width:0}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#262b37;border:1px solid #464d5f;padding:11px 16px;border-radius:10px;z-index:40;box-shadow:0 8px 30px #0007}.chartbars{display:flex;align-items:end;gap:8px;height:125px;padding-top:10px}.barcol{flex:1;display:grid;gap:7px;justify-items:center;height:100%;align-content:end}.bar{width:100%;max-width:38px;background:linear-gradient(180deg,#b49aff,#7254c6);border-radius:6px 6px 2px 2px;min-height:3px}.barcol small{font-size:10px;color:var(--muted)}.mobilebar{display:none}
 @media(max-width:950px){.app{grid-template-columns:1fr}.side{display:none}.mobilebar{display:flex;position:fixed;bottom:0;left:0;right:0;background:#141720;border-top:1px solid var(--line);z-index:10;justify-content:space-around;padding:7px 4px calc(7px + env(safe-area-inset-bottom))}.mobilebar button{background:transparent;color:#929bad;font-size:10px;display:grid;justify-items:center;gap:3px;padding:5px}.mobilebar button.active{color:#d5c7ff}.mobilebar i{font-size:18px;font-style:normal}.topbar{padding:0 16px;height:62px}.content{padding:20px 15px 95px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:13px}.metric strong{font-size:19px}.grid2{grid-template-columns:1fr}.pagehead{flex-direction:column}.pagehead h1{font-size:22px}}
@@ -79,9 +79,12 @@
 .pos-products .pos-product-info .muted,
 .pos-products .pos-product-info p,
 .pos-products .pos-product-info .extra{display:none!important}
+
+/* Supabase cloud sync and sign-in */
+.cloud-auth{position:fixed;inset:0;z-index:100;background:#080a10ed;display:grid;place-items:center;padding:18px}.cloud-auth-card{width:min(440px,100%);background:#171a23;border:1px solid #34394a;border-radius:18px;padding:22px;box-shadow:0 20px 70px #0009}.cloud-auth-card h2{margin:0 0 8px;font-size:21px}.cloud-auth-card p{color:#aab2c1;font-size:13px;line-height:1.5}.cloud-auth-card label{display:grid;gap:7px;margin:15px 0;color:#aab2c1;font-size:12px}.cloud-auth-card input{width:100%;background:#10131a;border:1px solid #34394a;border-radius:9px;color:#fff;padding:12px}.cloud-auth-actions{display:flex;gap:8px;flex-wrap:wrap}.cloud-state{font-size:10px;color:#aab2c1;border:1px solid #34394a;border-radius:20px;padding:6px 9px}.cloud-auth-error{color:#ff9eaa!important;min-height:18px}
 </style></head><body>
 <div class="app"><aside class="side"><div class="brand"><div class="mark">M</div><div><b>MOTOVICH OPT</b><small>BUSINESS CONTROL</small></div></div><div class="navlabel">Управление</div><nav class="nav" id="sidenav"><button class="active" data-page="home"><i>▦</i>Главная</button><button data-page="invoices"><i>▤</i>Накладные и касса</button><button data-page="stock"><i>▣</i>Склад и товары</button><button data-page="clients"><i>♙</i>Клиенты</button><button data-page="purchases"><i>⇧</i>Закупки</button><button data-page="expenses"><i>↘</i>Расходы</button><button data-page="reports"><i>◷</i>Аналитика</button><button data-page="settings"><i>⚙</i>Настройки</button></nav><div class="sidefoot">MOTOVICH OPT · Учётная система<br>Предварительная версия</div></aside>
-<main class="main"><header class="topbar"><div><b id="topTitle">Главная</b><div class="crumb">Управление оптовыми продажами</div></div><div class="topright"><span class="status">● Локальный режим</span><div class="avatar">M</div></div></header><div class="content" id="view"></div></main></div>
+<main class="main"><header class="topbar"><div><b id="topTitle">Главная</b><div class="crumb">Управление оптовыми продажами</div></div><div class="topright"><span class="status">● Локальный режим</span><div class="cloud-state" id="cloudStatus">Облако: вход не выполнен</div><div class="avatar">M</div></div></header><div class="content" id="view"></div></main></div>
 <nav class="mobilebar" id="mobilebar"><button class="active" data-page="invoices"><i>▤</i>Накладные</button><button data-page="reports"><i>◷</i>Чистая прибыль</button><button data-page="stock"><i>＋</i>Добавить товары</button></nav><div id="modalroot"></div><div id="toastroot"></div>
 <script>
 (function(){
@@ -91,7 +94,72 @@ const BUILTIN_CATALOG=[{"id":"00146","sku":"00146","name":"AirPods Pro 2 bluetru
 const CATALOG_VERSION="motovich-catalog-reset-v2-20261130";
 
 let db={products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{business:"MOTOVICH OPT"}},page="invoices",draft=[];
-function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));if(window.moCloudReady)scheduleCloudSave()}
+
+/* Cloud persistence: one private JSON state row per authenticated owner */
+const MO_SUPABASE_URL="https://yldorepyptrjrlldirnr.supabase.co";
+const MO_SUPABASE_KEY="sb_publishable_Biim8kI0IwhBIZremqL0rg_cJfSuvx8";
+let moSupabase=null,moCloudReady=false,moCloudTimer=null,moCloudBusy=false,moCloudUser=null;
+function cloudOverlay(){
+ let el=document.getElementById("moCloudAuth");if(el)return el;
+ el=document.createElement("div");el.id="moCloudAuth";el.className="cloud-auth";
+ el.innerHTML='<div class="cloud-auth-card"><div class="brand" style="padding:0;margin-bottom:18px"><div class="mark">M</div><div><b>MOTOVICH OPT</b><small>ЗАЩИЩЁННАЯ ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ</small></div></div><h2 id="moAuthTitle">Подключение к облаку</h2><p id="moAuthText">Войди по электронной почте, чтобы накладные, склад и прибыль синхронизировались между устройствами.</p><label>Электронная почта<input id="moAuthEmail" type="email" autocomplete="email" placeholder="name@example.com"></label><div id="moOtpWrap" hidden><label>Код из письма<input id="moAuthOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="Код подтверждения"></label></div><p class="cloud-auth-error" id="moAuthError"></p><div class="cloud-auth-actions"><button class="btn" id="moAuthSend">Получить код на почту</button><button class="btn secondary" id="moAuthVerify" hidden>Подтвердить код</button></div><p style="font-size:11px;margin-top:15px">Данные останутся доступны только после входа в аккаунт. Не передавай никому секретные ключи или пароль базы данных.</p></div>';
+ document.body.appendChild(el);
+ document.getElementById("moAuthSend").onclick=async()=>{
+  const email=document.getElementById("moAuthEmail").value.trim(),err=document.getElementById("moAuthError");
+  if(!email){err.textContent="Введи электронную почту.";return}
+  err.textContent="Отправляем письмо…";
+  const {error}=await moSupabase.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+  if(error){err.textContent=error.message;return}
+  document.getElementById("moOtpWrap").hidden=false;document.getElementById("moAuthVerify").hidden=false;
+  document.getElementById("moAuthSend").textContent="Отправить код ещё раз";err.textContent="Письмо отправлено. Введи код из письма Supabase.";
+ };
+ document.getElementById("moAuthVerify").onclick=async()=>{
+  const email=document.getElementById("moAuthEmail").value.trim(),token=document.getElementById("moAuthOtp").value.trim(),err=document.getElementById("moAuthError");
+  if(!token){err.textContent="Введи код из письма.";return}
+  err.textContent="Проверяем код…";
+  const {data,error}=await moSupabase.auth.verifyOtp({email,token,type:"email"});
+  if(error){err.textContent=error.message;return}
+  await cloudLoadOrSeed(data.user);
+ };
+ return el;
+}
+function cloudSetStatus(text){const e=document.getElementById("cloudStatus");if(e)e.textContent=text}
+async function cloudLoadOrSeed(user){
+ moCloudUser=user;cloudSetStatus("Синхронизация…");
+ const {data,error}=await moSupabase.from("mo_app_state").select("state").eq("user_id",user.id).maybeSingle();
+ if(error){document.getElementById("moAuthError")&&(document.getElementById("moAuthError").textContent="Не удалось прочитать облачные данные: "+error.message);cloudSetStatus("Ошибка облака");return}
+ if(data&&data.state&&typeof data.state==="object"){
+  db=Object.assign({products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{}},data.state);
+  normalizeDatabase();localStorage.setItem(KEY,JSON.stringify(db));render();
+ }else{
+  const {error:upErr}=await moSupabase.from("mo_app_state").upsert({user_id:user.id,state:db,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  if(upErr){document.getElementById("moAuthError")&&(document.getElementById("moAuthError").textContent="Не удалось сохранить начальные данные: "+upErr.message);cloudSetStatus("Ошибка облака");return}
+ }
+ moCloudReady=true;document.getElementById("moCloudAuth")?.remove();cloudSetStatus("Облако подключено");
+}
+function scheduleCloudSave(){
+ if(!moCloudReady||!moCloudUser||moCloudBusy)return;
+ clearTimeout(moCloudTimer);moCloudTimer=setTimeout(cloudSaveNow,900);
+}
+async function cloudSaveNow(){
+ if(!moCloudReady||!moCloudUser||moCloudBusy)return;
+ moCloudBusy=true;cloudSetStatus("Сохранение…");
+ try{
+  const {error}=await moSupabase.from("mo_app_state").upsert({user_id:moCloudUser.id,state:db,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  if(error)throw error;
+  cloudSetStatus("Облако синхронизировано");
+ }catch(e){console.error("MOTOVICH cloud save",e);cloudSetStatus("Нет синхронизации")}
+ finally{moCloudBusy=false}
+}
+async function initCloud(){
+ if(!window.supabase?.createClient){cloudSetStatus("Не загрузился модуль облака");return}
+ moSupabase=window.supabase.createClient(MO_SUPABASE_URL,MO_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const {data:{session}}=await moSupabase.auth.getSession();
+ if(session?.user){await cloudLoadOrSeed(session.user);return}
+ cloudOverlay();
+}
+
 function normalizeDatabase(){
   db.products=Array.isArray(db.products)?db.products:[];
   db.clients=Array.isArray(db.clients)?db.clients:[];
@@ -445,6 +513,7 @@ function boot(){
  render();
 }
 boot();
+initCloud().catch(e=>{console.error("Cloud init",e);cloudSetStatus("Ошибка подключения")});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261130-20").catch(()=>{}));
 })();
 </script></body></html>
