@@ -84,7 +84,7 @@
 .cloud-auth{position:fixed;inset:0;z-index:100;background:#080a10ed;display:grid;place-items:center;padding:18px}.cloud-auth-card{width:min(440px,100%);background:#171a23;border:1px solid #34394a;border-radius:18px;padding:22px;box-shadow:0 20px 70px #0009}.cloud-auth-card h2{margin:0 0 8px;font-size:21px}.cloud-auth-card p{color:#aab2c1;font-size:13px;line-height:1.5}.cloud-auth-card label{display:grid;gap:7px;margin:15px 0;color:#aab2c1;font-size:12px}.cloud-auth-card input{width:100%;background:#10131a;border:1px solid #34394a;border-radius:9px;color:#fff;padding:12px}.cloud-auth-actions{display:flex;gap:8px;flex-wrap:wrap}.cloud-state{font-size:10px;color:#aab2c1;border:1px solid #34394a;border-radius:20px;padding:6px 9px}.cloud-auth-error{color:#ff9eaa!important;min-height:18px}
 </style></head><body>
 <div class="app"><aside class="side"><div class="brand"><div class="mark">M</div><div><b>MOTOVICH OPT</b><small>BUSINESS CONTROL</small></div></div><div class="navlabel">Управление</div><nav class="nav" id="sidenav"><button class="active" data-page="home"><i>▦</i>Главная</button><button data-page="invoices"><i>▤</i>Накладные и касса</button><button data-page="stock"><i>▣</i>Склад и товары</button><button data-page="clients"><i>♙</i>Клиенты</button><button data-page="purchases"><i>⇧</i>Закупки</button><button data-page="expenses"><i>↘</i>Расходы</button><button data-page="reports"><i>◷</i>Аналитика</button><button data-page="settings"><i>⚙</i>Настройки</button></nav><div class="sidefoot">MOTOVICH OPT · Учётная система<br>Предварительная версия</div></aside>
-<main class="main"><header class="topbar"><div><b id="topTitle">Главная</b><div class="crumb">Управление оптовыми продажами</div></div><div class="topright"><span class="status">● Локальный режим</span><div class="cloud-state" id="cloudStatus">Облако: вход не выполнен</div><div class="avatar">M</div></div></header><div class="content" id="view"></div></main></div>
+<main class="main"><header class="topbar"><div><b id="topTitle">Главная</b><div class="crumb">Управление оптовыми продажами</div></div><div class="topright"><span class="status" id="appStatus">● Ожидает входа</span><div class="cloud-state" id="cloudStatus">Облако: вход не выполнен</div><div class="avatar">M</div></div></header><div class="content" id="view"></div></main></div>
 <nav class="mobilebar" id="mobilebar"><button class="active" data-page="invoices"><i>▤</i>Накладные</button><button data-page="reports"><i>◷</i>Чистая прибыль</button><button data-page="stock"><i>＋</i>Добавить товары</button></nav><div id="modalroot"></div><div id="toastroot"></div>
 <script>
 (function(){
@@ -124,7 +124,7 @@ function cloudOverlay(){
  };
  return el;
 }
-function cloudSetStatus(text){const e=document.getElementById("cloudStatus");if(e)e.textContent=text}
+function cloudSetStatus(text){const e=document.getElementById("cloudStatus");if(e)e.textContent=text;const a=document.getElementById("appStatus");if(a)a.textContent=text==="Облако синхронизировано"||text==="Облако подключено"?"● Облако подключено":text==="Сохранение…"?"● Синхронизация…":"● Ожидает входа"}
 async function cloudLoadOrSeed(user){
  moCloudUser=user;cloudSetStatus("Синхронизация…");
  const {data,error}=await moSupabase.from("mo_app_state").select("state").eq("user_id",user.id).maybeSingle();
