@@ -369,7 +369,38 @@ function importExcel(){let input=document.getElementById("excelFile");if(!input)
 function backup(){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.href=u;a.download="motovich-opt-backup.json";a.click();URL.revokeObjectURL(u)}
 function restore(){const i=document.createElement("input");i.type="file";i.accept=".json";i.onchange=async()=>{try{const x=JSON.parse(await i.files[0].text());if(!x.products||!x.invoices||!x.batches)throw Error();db=x;save();render();toast("Резервная копия восстановлена")}catch(e){toast("Неверный файл резервной копии")}};i.click()}
 function bind(){document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{const a=b.dataset.action;if(a==="new-invoice")newInvoice();if(a==="new-product")newProduct();if(a==="new-client")newClient();if(a==="new-purchase")newPurchase();if(a==="new-expense")newExpense();if(a==="close-invoice")closeInvoice(b.dataset.id);if(a==="view-invoice")showInvoice(b.dataset.id);if(a==="cancel")closeModal();if(a==="import-excel")importExcel();if(a==="backup")backup();if(a==="restore")restore();if(a==="clear"&&confirm("Удалить все данные из этого браузера?")){localStorage.removeItem(KEY);db={products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[]};render()}});const ps=document.getElementById("prodSearch");if(ps)ps.oninput=()=>document.getElementById("prodRows").innerHTML=productRows(db.products.filter(p=>(p.name+" "+p.category).toLowerCase().includes(ps.value.toLowerCase())));const is=document.getElementById("invSearch"),f=document.getElementById("invFilter");function filter(){document.getElementById("invRows").innerHTML=invoiceRows(db.invoices.filter(i=>(f.value==="all"||i.status===f.value)&&(i.number+" "+i.clientName).toLowerCase().includes(is.value.toLowerCase())))}if(is)is.oninput=filter;if(f)f.onchange=filter}
-async function boot(){load();if(setInitialCatalogStock())toast("Остатки каталога установлены: 1000 шт. на каждый товар");if(setAirPodsPro2PurchaseCost500())toast("Для AIR Pods PRO 2 Type-C Premium установлена закупочная стоимость 500 ₽");render();if(!db.products.length){try{const r=await fetch("../products.json");if(r.ok){const a=await r.json();db.products=a.map(p=>({id:String(p.id),name:p.name,category:p.section||p.category||"Без категории",sellPrice:Number(p.price)||0,priceTiers:p.prices||[],sku:String(p.id)}));setInitialCatalogStock();setAirPodsPro2PurchaseCost500();save();render();toast("Загружен каталог: каждому товару установлено 1000 шт.")}}catch(e){}}}
+async function boot(){
+ load();
+ if(db.settings?.catalogVersion!=="motovich-catalog-v70-20261130"){
+  try{
+   const response=await fetch("./catalog.json?v=70",{cache:"no-store"});
+   if(!response.ok)throw Error("Не удалось загрузить каталог из GitHub");
+   const catalog=await response.json();
+   if(!Array.isArray(catalog)||catalog.length!==70)throw Error("Проверка каталога не пройдена: ожидалось 70 товаров");
+   db.products=catalog.map(p=>({
+    id:String(p.id),sku:String(p.sku||p.id),name:p.name,
+    category:p.category||"Без категории",
+    sellPrice:Number(p.sellPrice)||0,purchasePrice:Number(p.purchasePrice)||0,
+    priceTiers:[Number(p.sellPrice)||0]
+   }));
+   db.batches=[];
+   const now=Date.now();
+   catalog.forEach((p,i)=>db.batches.push({
+    id:uid(),productId:String(p.id),qty:1000,unitCost:Number(p.purchasePrice)||0,
+    supplier:"Начальный остаток — закупочная цена из прайса",createdAt:now+i
+   }));
+   db.settings=db.settings||{};
+   db.settings.catalogVersion="motovich-catalog-v70-20261130";
+   db.settings.catalog70Imported=true;
+   db.settings.catalogStock1000Applied=true;
+   db.settings.catalogSource="Прайс пользователя — 70 позиций";
+   save();
+   toast("Каталог заменён: 70 новых товаров, закупочные цены и остатки 1000 шт. загружены");
+  }catch(e){console.error(e);toast("Ошибка обновления каталога: "+e.message)}
+ }
+ render();
+}
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261130-15").catch(()=>{}));
 boot();
 })();
 </script></body></html>
