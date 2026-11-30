@@ -135,7 +135,7 @@ jobs:
           }
           (async () => {
             let html = await get('cashier-v3.html');
-            for (let attempt = 0; attempt < 30 && !html.includes('boot();'); attempt++) {
+            for (let attempt = 0; attempt < 30 && !html.includes('function projectedInvoiceCosts()'); attempt++) {
               await new Promise(resolve => setTimeout(resolve, 3000));
               html = await get('cashier-v3.html');
             }
