@@ -71,6 +71,14 @@
 .pos-item-sum{font-size:27px;font-weight:800;margin:8px 0 40px;color:#111}.pos-item-delete{height:58px;background:#fff;border:1px solid #ff4545;border-radius:5px;color:#ff4545;font-size:19px}
 .receipt-cart-row{cursor:pointer;touch-action:manipulation}.receipt-cart-row:active{background:#f7f8fa}
 @media(max-width:520px){.pos-item-body{padding:28px 7.3% 30px}.pos-item-icon{width:132px;height:132px;margin-bottom:28px}.pos-item-name{margin-bottom:38px}.pos-item-label{margin-bottom:36px}.pos-item-stepper{grid-template-columns:82px 1fr 82px}.pos-item-discount{grid-template-columns:1.04fr 1fr;gap:8px}}
+/* Final POS catalog override: title only, always one line, no SKU/details */
+.pos-products .pos-product{min-height:70px!important;padding-top:8px!important;padding-bottom:8px!important}
+.pos-products .pos-product-info{display:block!important;min-width:0!important;overflow:hidden!important}
+.pos-products .pos-product-info b{display:block!important;width:100%!important;max-width:100%!important;font-size:16px!important;font-weight:500!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.pos-products .pos-product-info small,
+.pos-products .pos-product-info .muted,
+.pos-products .pos-product-info p,
+.pos-products .pos-product-info .extra{display:none!important}
 </style></head><body>
 <div class="app"><aside class="side"><div class="brand"><div class="mark">M</div><div><b>MOTOVICH OPT</b><small>BUSINESS CONTROL</small></div></div><div class="navlabel">Управление</div><nav class="nav" id="sidenav"><button class="active" data-page="home"><i>▦</i>Главная</button><button data-page="invoices"><i>▤</i>Накладные и касса</button><button data-page="stock"><i>▣</i>Склад и товары</button><button data-page="clients"><i>♙</i>Клиенты</button><button data-page="purchases"><i>⇧</i>Закупки</button><button data-page="expenses"><i>↘</i>Расходы</button><button data-page="reports"><i>◷</i>Аналитика</button><button data-page="settings"><i>⚙</i>Настройки</button></nav><div class="sidefoot">MOTOVICH OPT · Учётная система<br>Предварительная версия</div></aside>
 <main class="main"><header class="topbar"><div><b id="topTitle">Главная</b><div class="crumb">Управление оптовыми продажами</div></div><div class="topright"><span class="status">● Локальный режим</span><div class="avatar">M</div></div></header><div class="content" id="view"></div></main></div>
@@ -182,13 +190,39 @@ document.getElementById("posopen-cart").onclick=()=>showCart(true);
 document.getElementById("poscartclose").onclick=()=>showCart(false);
 document.getElementById("poscartnote").onclick=()=>{const v=prompt("Комментарий к накладной",document.getElementById("inote").value||"");if(v!==null)document.getElementById("inote").value=v};
 document.getElementById("poscartclear").onclick=()=>{if(!draft.length)return;if(confirm("Очистить корзину?")){draft=[];drawLines()}};
-function catalogProductTitle(name){return String(name||"Товар").split(/[\n(]/,1)[0].replace(/^[\s🎧☀️🔥✨]+/u,"").trim()||"Товар"}
+function catalogProductTitle(name){
+ let s=String(name||"Товар").replace(/[\r\n]+/g," ").replace(/\s+/g," ").trim();
+ s=s.replace(/^[\s✅☑️🎧☀️🔥✨]+/u,"").replace(/\s+в ориг(?:инальной)? коробке(?=\s|$)/ig,"");
+ const patterns=[
+  /\s*[✅☑️].*$/u,
+  /\s+🎧.*$/u,
+  /\s+(?:магнитолы|колонки|сабвуферы(?: и комплектующие)?)(?=\s|$).*$/i,
+  /\s+поддержка(?=\s|$).*$/i,
+  /\s+(?:отображаются|пробиваются|функционирует|анимация|улучшенный микрофон|улучшенный звук|сенсорное управление|микрофон|аккумулятор|пространственный звук|плотная пленка|плотная плёнка|заводской запайки|комплектация|чип с маркировкой|чип|гироскоп|размер экрана|память|возможность подключения|пульт и провода|выходы rca|активное шумуоподавление)(?=\s|[-,:.]|$).*$/i,
+  /\.\s+(?=[A-ZА-Я]).*$/u,
+  /,\s*(?:металлический ремеш|пульт|провода для подключения|чип|улучшенн|звуковой|сенсорн).*$/i,
+  /\s+(?:в упаковке|цвет по запросу|цвета по запросу|разные цвета)(?=\s|[.)]|$).*$/i,
+  /\s+(?:алюминий \+|пластик \+|с кейсом \+).*$/i,
+  /\s+H4\).*$/i
+ ];
+ let cut=s.length;
+ for(const re of patterns){const m=re.exec(s);if(m&&m.index<cut)cut=m.index}
+ s=s.slice(0,cut).replace(/\s*\*\s*$/,"").trim();
+ const paren=s.indexOf("(");
+ if(paren>=0){
+  const before=s.slice(0,paren).trim(),inside=s.slice(paren+1).split(")",1)[0].trim();
+  if(/^(?:черн|бел|син|красн|фиолет|коричнев|серебр|золот|розов|сер|зелён|зелен)/i.test(inside)&&inside.length<24)s=before+" ("+inside+")";
+  else s=before;
+ }
+ s=s.replace(/[\s,;:—–-]+$/g,"").trim();
+ return s||"Товар";
+}
 function drawProducts(){
  const q=document.getElementById("possearch").value.trim().toLowerCase();
  const list=db.products.filter(p=>(p.name+" "+(p.sku||p.article||p.id||"")+" "+(p.barcode||"")+" "+(p.category||"")).toLowerCase().includes(q));
  document.getElementById("posproducts").innerHTML=list.length?list.map((p,i)=>{
   const initials=(p.name||"Т").trim().split(/\\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase(),colors=["#ff9800","#2196e9","#f44336","#00a99d","#9c27b0","#795548","#00bcd4"];
-  return '<button type="button" class="pos-product" data-pos-add="'+p.id+'"><span class="pos-product-icon" style="background:'+colors[i%colors.length]+'">'+esc(initials)+'</span><span class="pos-product-info"><b title="'+esc(p.name)+'">'+esc(catalogProductTitle(p.name))+'</b></span><strong>'+fmt(p.sellPrice||0).replace(" ₽","")+'</strong></button>';
+  return '<button type="button" class="pos-product" data-pos-add="'+p.id+'"><span class="pos-product-icon" style="background:'+colors[i%colors.length]+'">'+esc(initials)+'</span><span class="pos-product-info"><b title="'+esc(catalogProductTitle(p.name))+'">'+esc(catalogProductTitle(p.name))+'</b></span><strong>'+fmt(p.sellPrice||0).replace(" ₽","")+'</strong></button>';
  }).join(""):'<div class="pos-empty">Товары не найдены</div>';
 }
 let editingLine=-1,editingDraft=null;
@@ -336,6 +370,6 @@ function backup(){const a=document.createElement("a"),u=URL.createObjectURL(new 
 function restore(){const i=document.createElement("input");i.type="file";i.accept=".json";i.onchange=async()=>{try{const x=JSON.parse(await i.files[0].text());if(!x.products||!x.invoices||!x.batches)throw Error();db=x;save();render();toast("Резервная копия восстановлена")}catch(e){toast("Неверный файл резервной копии")}};i.click()}
 function bind(){document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{const a=b.dataset.action;if(a==="new-invoice")newInvoice();if(a==="new-product")newProduct();if(a==="new-client")newClient();if(a==="new-purchase")newPurchase();if(a==="new-expense")newExpense();if(a==="close-invoice")closeInvoice(b.dataset.id);if(a==="view-invoice")showInvoice(b.dataset.id);if(a==="cancel")closeModal();if(a==="import-excel")importExcel();if(a==="backup")backup();if(a==="restore")restore();if(a==="clear"&&confirm("Удалить все данные из этого браузера?")){localStorage.removeItem(KEY);db={products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[]};render()}});const ps=document.getElementById("prodSearch");if(ps)ps.oninput=()=>document.getElementById("prodRows").innerHTML=productRows(db.products.filter(p=>(p.name+" "+p.category).toLowerCase().includes(ps.value.toLowerCase())));const is=document.getElementById("invSearch"),f=document.getElementById("invFilter");function filter(){document.getElementById("invRows").innerHTML=invoiceRows(db.invoices.filter(i=>(f.value==="all"||i.status===f.value)&&(i.number+" "+i.clientName).toLowerCase().includes(is.value.toLowerCase())))}if(is)is.oninput=filter;if(f)f.onchange=filter}
 async function boot(){load();if(setInitialCatalogStock())toast("Остатки каталога установлены: 1000 шт. на каждый товар");if(setAirPodsPro2PurchaseCost500())toast("Для AIR Pods PRO 2 Type-C Premium установлена закупочная стоимость 500 ₽");render();if(!db.products.length){try{const r=await fetch("../products.json");if(r.ok){const a=await r.json();db.products=a.map(p=>({id:String(p.id),name:p.name,category:p.section||p.category||"Без категории",sellPrice:Number(p.price)||0,priceTiers:p.prices||[],sku:String(p.id)}));setInitialCatalogStock();setAirPodsPro2PurchaseCost500();save();render();toast("Загружен каталог: каждому товару установлено 1000 шт.")}}catch(e){}}}
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261130-12").catch(()=>{}));boot();
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261130-13").catch(()=>{}));boot();
 })();
 </script></body></html>
