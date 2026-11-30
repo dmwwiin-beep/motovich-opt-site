@@ -142,7 +142,7 @@ jobs:
             const raw = await get('catalog.json');
             const catalog = JSON.parse(raw);
             assert.equal(catalog.length, 70, 'published catalog must contain exactly 70 products');
-            assert.ok(html.includes('boot();'), 'application boot() must be invoked so the invoice screen renders');
+            assert.ok(html.includes('motovich-catalog-reset-v2-20261130'), 'new catalog reset version is missing from published page');
             assert.ok(html.includes('motovichOptAccountingV2'), 'new isolated local database key is missing');
             assert.ok(html.includes('const BUILTIN_CATALOG='), 'catalog must be embedded in the app');
             assert.ok(/\nboot\(\);/.test(html), 'application boot() must be invoked so the invoice screen renders');
