@@ -145,6 +145,8 @@ jobs:
             assert.ok(html.includes('motovich-catalog-reset-v2-20261130'), 'new catalog reset version is missing from published page');
             assert.ok(html.includes('motovichOptAccountingV2'), 'new isolated local database key is missing');
             assert.ok(html.includes('const BUILTIN_CATALOG='), 'catalog must be embedded in the app');
+            assert.ok(html.includes('function projectedInvoiceCosts()'), 'reserved invoices must be included in projected FIFO reports');
+            assert.ok(html.includes('byProduct.set(id,row)'), 'profit by product must aggregate by product id');
             assert.ok(/\nboot\(\);/.test(html), 'application boot() must be invoked so the invoice screen renders');
             assert.ok(!catalog.some(p => /pioneer/i.test(p.name)), 'old Pioneer products must not be in the new catalog');
             assert.ok(catalog.every(p => Number(p.purchasePrice) > 0 && Number(p.sellPrice) > 0), 'all products must have purchase and sale prices');
