@@ -53,6 +53,8 @@ create table if not exists public.mo_app_state (
  state jsonb not null default '{}'::jsonb,
  updated_at timestamptz not null default now()
 );
+-- Upgrade an already-existing snapshot table created by an earlier version.
+alter table public.mo_app_state add column if not exists state jsonb not null default '{}'::jsonb;
 alter table public.mo_app_state enable row level security;
 drop policy if exists "mo_state_read_own" on public.mo_app_state;
 drop policy if exists "mo_state_insert_own" on public.mo_app_state;
