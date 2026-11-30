@@ -474,34 +474,45 @@ document.getElementById("poscreate").onclick=()=>{
  if(!items.length)return toast("Добавьте товары в накладную");
  for(const x of items)if(available(x.productId)<x.qty)return toast("Недостаточно свободного остатка: "+prod(x.productId).name);
  const cid=document.getElementById("iclient").value,c=db.clients.find(x=>x.id===cid),total=items.reduce((s,x)=>s+x.qty*x.price,0);
- db.invoices.push({id:uid(),number:"MO-"+String(db.invoices.length+1).padStart(5,"0"),clientId:cid,clientName:c?.name||"Розничный клиент",items,total,status:"Резерв",payment:document.getElementById("ipay").value,paid:0,note:document.getElementById("inote").value,cogs:0,createdAt:Date.now()});
- save();closeModal();go("invoices");toast("Накладная создана, товар зарезервирован");
+ const invoice={id:uid(),number:"MO-"+String(db.invoices.length+1).padStart(5,"0"),clientId:cid,clientName:c?.name||"Розничный клиент",items,total,status:"Резерв",payment:document.getElementById("ipay").value,paid:0,note:document.getElementById("inote").value,cogs:0,createdAt:Date.now()};
+ db.invoices.push(invoice);
+ // Saving a counted invoice now finalizes the sale immediately:
+ // FIFO cost is calculated, stock is deducted, and profit is available at once.
+ try{
+  finalizeInvoice(invoice);
+  save();closeModal();go("invoices");
+  toast("Накладная сохранена. FIFO-себестоимость и прибыль рассчитаны автоматически");
+ }catch(e){db.invoices=db.invoices.filter(x=>x.id!==invoice.id);toast(e.message)}
 };
 drawProducts();drawLines();
 }
+function finalizeInvoice(inv){
+ if(!inv||inv.status==="Закрыта")return;
+ let cogs=0,plan=[],virtual=new Map(),lineCosts=[];
+ for(const x of inv.items){
+  let left=num(x.qty),lineCogs=0;
+  const batches=db.batches.filter(b=>b.productId===x.productId&&num(b.qty)>0).sort((a,b)=>a.createdAt-b.createdAt);
+  for(const b of batches){
+   if(!left)break;
+   const avail=virtual.has(b.id)?virtual.get(b.id):num(b.qty);
+   const take=Math.min(left,avail);
+   if(take>0){virtual.set(b.id,avail-take);plan.push({batch:b,take});lineCogs+=take*num(b.unitCost);left-=take}
+  }
+  if(left>0)throw Error("Недостаточно остатка для списания: "+(prod(x.productId)?.name||"товар"));
+  lineCosts.push(lineCogs);cogs+=lineCogs;
+ }
+ plan.forEach(p=>p.batch.qty-=p.take);
+ inv.items.forEach((x,i)=>{x.cogs=lineCosts[i];x.revenue=num(x.qty)*num(x.price);x.grossProfit=x.revenue-x.cogs});
+ inv.cogs=cogs;inv.revenue=num(inv.total);inv.grossProfit=inv.revenue-cogs;
+ // Invoice contribution after product cost; business-wide net profit also subtracts recorded overhead expenses.
+ inv.netProfit=inv.grossProfit;
+ inv.status="Закрыта";inv.closedAt=Date.now();inv.paid=inv.payment==="Отсрочка / долг"?0:inv.total;
+ db.movements.push({type:"sale",invoiceId:inv.id,amount:inv.total,cogs,grossProfit:inv.grossProfit,netProfit:inv.netProfit,createdAt:Date.now()});
+}
 function closeInvoice(id){
  const inv=db.invoices.find(x=>x.id===id);if(!inv||inv.status==="Закрыта")return;
- try{
-  let cogs=0,plan=[],virtual=new Map(),lineCosts=[];
-  for(const x of inv.items){
-   let left=x.qty,lineCogs=0;
-   const batches=db.batches.filter(b=>b.productId===x.productId&&b.qty>0).sort((a,b)=>a.createdAt-b.createdAt);
-   for(const b of batches){
-    if(!left)break;
-    const avail=virtual.has(b.id)?virtual.get(b.id):b.qty;
-    const take=Math.min(left,avail);
-    if(take>0){virtual.set(b.id,avail-take);plan.push({batch:b,take});lineCogs+=take*b.unitCost;left-=take}
-   }
-   if(left)throw Error("Недостаточно остатка: "+(prod(x.productId)?.name||"товар"));
-   lineCosts.push(lineCogs);cogs+=lineCogs;
-  }
-  plan.forEach(p=>p.batch.qty-=p.take);
-  inv.items.forEach((x,i)=>{x.cogs=lineCosts[i];x.revenue=num(x.qty)*num(x.price);x.grossProfit=x.revenue-x.cogs});
-  inv.cogs=cogs;inv.revenue=inv.total;inv.grossProfit=inv.total-cogs;
-  inv.status="Закрыта";inv.closedAt=Date.now();inv.paid=inv.payment==="Отсрочка / долг"?0:inv.total;
-  db.movements.push({type:"sale",invoiceId:id,amount:inv.total,cogs,grossProfit:inv.grossProfit,createdAt:Date.now()});
-  save();render();toast("Продажа закрыта: выручка и прибыль рассчитаны по каждому товару")
- }catch(e){toast(e.message)}
+ try{finalizeInvoice(inv);save();render();toast("Продажа закрыта: себестоимость FIFO и прибыль рассчитаны")}
+ catch(e){toast(e.message)}
 }
 function registerPayment(id){const inv=db.invoices.find(x=>x.id===id);if(!inv||inv.status!=="Закрыта")return;const debt=Math.max(0,num(inv.total)-num(inv.paid));if(!debt)return toast("Задолженности нет");modal("Внести оплату",'<p class="muted">Накладная '+esc(inv.number)+'. Остаток долга: <b>'+fmt(debt)+'</b></p><div class="formgroup"><label>Сумма оплаты, ₽</label><input class="field" id="payamount" type="number" min="0.01" max="'+debt+'" step="0.01" value="'+debt+'"></div><div class="formgroup" style="margin-top:10px"><label>Способ оплаты</label><select class="field" id="paymethod"><option>Наличные</option><option>Перевод</option><option>Карта</option></select></div>',"Зачислить оплату",()=>{const amount=num(document.getElementById("payamount").value);if(amount<=0||amount>debt)return toast("Проверь сумму оплаты");inv.paid=num(inv.paid)+amount;inv.payments=inv.payments||[];inv.payments.push({amount,method:document.getElementById("paymethod").value,createdAt:Date.now()});save();closeModal();go("invoices");toast("Оплата учтена: "+fmt(amount))})}
 function showInvoice(id){
