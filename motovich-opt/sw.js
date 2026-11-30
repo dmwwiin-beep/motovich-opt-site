@@ -1,4 +1,4 @@
-const CACHE="motovich-opt-accounting-v11";
+const CACHE="motovich-opt-accounting-v12";
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(["./","./index.html","./cashier.html","./manifest.webmanifest"])).then(()=>self.skipWaiting()));
 });
