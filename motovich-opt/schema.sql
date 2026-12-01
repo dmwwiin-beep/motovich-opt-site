@@ -38,6 +38,7 @@ alter table public.mo_invoices enable row level security;
 alter table public.mo_invoice_items enable row level security;
 alter table public.mo_stock_movements enable row level security;
 alter table public.mo_expenses enable row level security;
+drop policy if exists "mo_profiles_self_read" on public.mo_profiles;
 create policy "mo_profiles_self_read" on public.mo_profiles for select using(user_id=auth.uid());
 -- Add company/tenant membership and restrictive RLS policies before inviting staff.
 
