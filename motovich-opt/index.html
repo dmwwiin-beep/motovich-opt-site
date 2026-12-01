@@ -578,6 +578,6 @@ function boot(){
 }
 boot();
 initCloud().catch(e=>{console.error("Cloud init",e);cloudSetStatus("Ошибка подключения")});
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261201-33").catch(()=>{}));
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261201-34").catch(()=>{}));
 })();
 </script></body></html>
