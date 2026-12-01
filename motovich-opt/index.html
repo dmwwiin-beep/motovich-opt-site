@@ -285,7 +285,7 @@ function periodNetProfit(kind){const now=moscowDateParts(Date.now()),key=kind===
 function reports(){
  const t=totals(),todayProfit=periodNetProfit("day"),monthProfit=periodNetProfit("month"),monthLabel=new Intl.DateTimeFormat("ru-RU",{month:"long",year:"numeric",timeZone:"Europe/Moscow"}).format(new Date()),closed=db.invoices.filter(i=>i.status==="Закрыта"),max=Math.max(1,...closed.map(i=>i.total)),byProduct=new Map();
  closed.forEach(inv=>inv.items.forEach(x=>{
-  const id=x.productId,p=prod(id),row=byProduct.get(id)||{name:p?.name||"Товар",qty:0,revenue:0,cogs:0};
+  const id=x.productId,p=prod(id),row=byProduct.get(id)||{name:x.productName||p?.name||"Удалённый товар",qty:0,revenue:0,cogs:0};
   row.qty+=num(x.qty);row.revenue+=num(x.revenue??(x.qty*x.price));row.cogs+=num(x.cogs);byProduct.set(id,row);
  }));
  const productRows=[...byProduct.values()].sort((a,b)=>(b.revenue-b.cogs)-(a.revenue-a.cogs));
@@ -546,6 +546,6 @@ function boot(){
 }
 boot();
 initCloud().catch(e=>{console.error("Cloud init",e);cloudSetStatus("Ошибка подключения")});
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261201-30").catch(()=>{}));
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261201-31").catch(()=>{}));
 })();
 </script></body></html>
