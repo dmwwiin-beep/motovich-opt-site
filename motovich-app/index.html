@@ -81,7 +81,51 @@ const $=id=>document.getElementById(id);const KEY='motovich.app.v1';const dateKe
 function renderHomeTaskInbox(){const list=$('homeTaskList'),empty=$('homeTaskEmpty'),count=$('homeTaskCount');if(!list||!empty||!count)return;const tasks=(state.tasks||[]).slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done)||(a.date||'9999-99-99').localeCompare(b.date||'9999-99-99')||(a.time||'99:99').localeCompare(b.time||'99:99'));count.textContent=String(tasks.filter(t=>!t.done).length);empty.hidden=tasks.length>0;list.innerHTML=tasks.map(t=>{const meta=[t.date?new Date(t.date+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'',t.time||''].filter(Boolean).join(' · ');return '<div class="inbox-task-row '+(t.done?'is-done':'')+'"><input class="inbox-check" type="checkbox" '+(t.done?'checked':'')+' aria-label="Отметить задачу" onchange="toggleTask(\''+t.id+'\')"><div class="inbox-task-copy"><div class="inbox-task-name">'+esc(t.name)+'</div>'+(meta||t.priority==='Высокий'?'<div class="inbox-task-meta">'+(meta?'<span class="due">'+esc(meta)+'</span>':'')+(t.priority==='Высокий'?'<span>Высокий приоритет</span>':'')+'</div>':'')+'</div><div class="inbox-task-actions"><button class="inbox-delete" type="button" aria-label="Удалить задачу" title="Удалить задачу" onclick="return window.OneDayDeleteTask(\''+t.id+'\')">×</button></div></div>';}).join('');}
 function renderHomeHabitWeek(){const root=$('homeHabitWeek');if(!root)return;const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-i);days.push({key:d.toLocaleDateString('sv-SE'),label:d.toLocaleDateString('ru-RU',{weekday:'short'}).replace('.',''),day:d.getDate()})}const history=state.habitHistory||{};const head='<div class="home-habit-head"><span></span>'+days.map(d=>'<span class="home-habit-day '+(d.key===dateKey()?'today':'')+'">'+esc(d.label)+'<br>'+d.day+'</span>').join('')+'</div>';if(!state.habits||!state.habits.length){root.innerHTML=head+'<div class="home-habit-empty">Добавь первую привычку кнопкой ＋</div>';return}root.innerHTML=head+state.habits.map(h=>'<div class="home-habit-row"><span class="home-habit-name" title="'+esc(h.name)+'">'+esc(h.name)+'</span>'+days.map(d=>{const done=Array.isArray(history[d.key])&&history[d.key].includes(h.id);return '<button type="button" class="home-habit-dot '+(done?'done ':'')+(d.key===dateKey()?'today':'')+'" aria-label="'+esc(h.name)+', '+d.day+' '+esc(d.label)+', '+(done?'выполнено':'не выполнено')+'" title="'+esc(h.name)+' · '+d.day+' '+esc(d.label)+'" onclick="toggleHomeHabitDay(\''+h.id+'\',\''+d.key+'\')">'+(done?'✓':'')+'</button>'}).join('')+'</div>').join('')}
 function toggleHomeHabitDay(id,day){const h=state.habits.find(x=>x.id===id);if(!h)return;state.habitHistory=state.habitHistory||{};state.habitHistory[day]=Array.isArray(state.habitHistory[day])?state.habitHistory[day]:[];const marks=state.habitHistory[day],index=marks.indexOf(id);if(index>=0)marks.splice(index,1);else marks.push(id);if(day===dateKey())h.done=marks.includes(id);persist();render()}
-function renderTasks(){const list=$('taskList');$('taskTotal').textContent=state.tasks.length+' задач';if(!state.tasks.length){list.innerHTML='<div class="empty">Пока задач нет — добавь первую выше.</div>'}else{list.innerHTML=state.tasks.slice().sort((a,b)=>Number(a.done)-Number(b.done)||(a.date||'9999').localeCompare(b.date||'9999')||((a.time||'99:99').localeCompare(b.time||'99:99'))).map(t=>'<div class="task '+(t.done?'done':'')+'"><input type="checkbox" aria-label="Выполнить" '+(t.done?'checked':'')+' onchange="toggleTask(\''+t.id+'\')"><div class="tasktitle"><strong>'+esc(t.name)+'</strong><div class="small">'+(t.date?'Дата: '+esc(t.date):'Без даты')+(t.time?' · '+esc(t.time):'')+'</div></div><span class="priority">'+esc(t.priority)+'</span><button class="btn" onclick="editTask(\''+t.id+'\')" aria-label="Редактировать">✎</button><button class="btn danger" onclick="deleteTask(\''+t.id+'\')" aria-label="Удалить">×</button></div>').join('')}const open=state.tasks.filter(t=>!t.done);$('topTask').textContent=(open.sort((a,b)=>(a.priority==='Высокий'?-1:0)-(b.priority==='Высокий'?-1:0))[0]||{}).name||'Добавь первую задачу';const done=state.tasks.filter(t=>t.done).length;$('doneCount').textContent=done+' / '+state.tasks.length;$('dayProgress').style.width=(state.tasks.length?done/state.tasks.length*100:0)+'%';$('progressText').textContent=state.tasks.length?Math.round(done/state.tasks.length*100)+'% выполнено':'Начни с одного шага'}function toggleTask(id){const t=state.tasks.find(t=>t.id===id);if(t){t.done=!t.done;state.taskHistory=state.taskHistory||[];if(t.done&&!state.taskHistory.some(x=>x.id===t.id&&x.date===dateKey()))state.taskHistory.push({date:dateKey(),name:t.name,id:t.id});state.taskHistory=state.taskHistory.slice(-1000)}persist();render()}function editTask(id){const t=state.tasks.find(t=>t.id===id);if(!t)return;$('editId').value=t.id;$('taskName').value=t.name;$('taskDate').value=t.date||'';$('taskTime').value=t.time||'';$('taskPriority').value=t.priority;$('saveTask').textContent='Сохранить';$('taskName').focus()}function deleteTask(id){state.tasks=state.tasks.filter(t=>t.id!==id);persist();render()}window.OneDayDeleteTask=function(id){const task=(state.tasks||[]).find(t=>String(t.id)===String(id));if(!task)return false;state.tasks=state.tasks.filter(t=>String(t.id)!==String(id));if($('editId')&&$('editId').value===String(id)){$('taskForm').reset();$('editId').value='';$('saveTask').textContent='+ Добавить'}persist();render();toast('Задача удалена');return false};$('taskForm').addEventListener('submit',e=>{e.preventDefault();const name=$('taskName').value.trim();if(!name)return;const id=$('editId').value;const task={id:id||String(Date.now())+'-'+Math.random().toString(36).slice(2,7),name,date:$('taskDate').value,time:$('taskTime').value||'',priority:$('taskPriority').value,done:id?(state.tasks.find(t=>t.id===id)?.done||false):false};if(id)state.tasks=state.tasks.map(t=>t.id===id?task:t);else state.tasks.push(task);state.tasks=state.tasks.slice(-200);$('taskForm').reset();$('editId').value='';$('saveTask').textContent='+ Добавить';persist();render();toast(id?'Задача обновлена':'Задача добавлена')});
+function renderTasks(){const list=$('taskList');$('taskTotal').textContent=state.tasks.length+' задач';if(!state.tasks.length){list.innerHTML='<div class="empty">Пока задач нет — добавь первую выше.</div>'}else{list.innerHTML=state.tasks.slice().sort((a,b)=>Number(a.done)-Number(b.done)||(a.date||'9999').localeCompare(b.date||'9999')||((a.time||'99:99').localeCompare(b.time||'99:99'))).map(t=>'<div class="task '+(t.done?'done':'')+'"><input type="checkbox" aria-label="Выполнить" '+(t.done?'checked':'')+' onchange="toggleTask(\''+t.id+'\')"><div class="tasktitle"><strong>'+esc(t.name)+'</strong><div class="small">'+(t.date?'Дата: '+esc(t.date):'Без даты')+(t.time?' · '+esc(t.time):'')+'</div></div><span class="priority">'+esc(t.priority)+'</span><button class="btn" onclick="editTask(\''+t.id+'\')" aria-label="Редактировать">✎</button><button class="btn danger" onclick="deleteTask(\''+t.id+'\')" aria-label="Удалить">×</button></div>').join('')}const open=state.tasks.filter(t=>!t.done);$('topTask').textContent=(open.sort((a,b)=>(a.priority==='Высокий'?-1:0)-(b.priority==='Высокий'?-1:0))[0]||{}).name||'Добавь первую задачу';const done=state.tasks.filter(t=>t.done).length;$('doneCount').textContent=done+' / '+state.tasks.length;$('dayProgress').style.width=(state.tasks.length?done/state.tasks.length*100:0)+'%';$('progressText').textContent=state.tasks.length?Math.round(done/state.tasks.length*100)+'% выполнено':'Начни с одного шага'}function toggleTask(id){const t=state.tasks.find(t=>t.id===id);if(t){t.done=!t.done;state.taskHistory=state.taskHistory||[];if(t.done&&!state.taskHistory.some(x=>x.id===t.id&&x.date===dateKey()))state.taskHistory.push({date:dateKey(),name:t.name,id:t.id});state.taskHistory=state.taskHistory.slice(-1000)}persist();render()}function editTask(id){const t=state.tasks.find(t=>t.id===id);if(!t)return;$('editId').value=t.id;$('taskName').value=t.name;$('taskDate').value=t.date||'';$('taskTime').value=t.time||'';$('taskPriority').value=t.priority;$('saveTask').textContent='Сохранить';$('taskName').focus()}function deleteTask(id){state.tasks=state.tasks.filter(t=>t.id!==id);persist();render()}window.OneDayDeleteTask=function(id){const task=(state.tasks||[]).find(t=>String(t.id)===String(id));if(!task)return false;state.tasks=state.tasks.filter(t=>String(t.id)!==String(id));if($('editId')&&$('editId').value===String(id)){$('taskForm').reset();$('editId').value='';$('saveTask').textContent='+ Добавить'}persist();render();toast('Задача удалена');return false};function createTaskRecord(data,shouldRender=true){
+ const name=String(data&&data.name||'').trim();
+ if(!name)return null;
+ if(!Array.isArray(state.tasks))state.tasks=[];
+ const existingId=data.id?String(data.id):'';
+ const previous=existingId?state.tasks.find(t=>String(t.id)===existingId):null;
+ const task={
+  ...(previous||{}),
+  id:previous?previous.id:(existingId||String(Date.now())+'-'+Math.random().toString(36).slice(2,8)),
+  name:name.slice(0,160),
+  date:typeof data.date==='string'?data.date:(previous?.date||''),
+  time:typeof data.time==='string'?data.time:(previous?.time||''),
+  priority:data.priority||previous?.priority||'Средний'
+ };
+ if(data.category!==undefined)task.category=data.category;
+ if(data.estimate!==undefined)task.estimate=Number(data.estimate)||0;
+ if(data.note!==undefined)task.note=String(data.note||'');
+ if(previous)state.tasks=state.tasks.map(t=>String(t.id)===String(task.id)?task:t);
+ else state.tasks.push(task);
+ state.tasks=state.tasks.slice(-200);
+ if(shouldRender){
+  persist();render();
+  window.dispatchEvent(new CustomEvent('motovich:task-added',{detail:{date:task.date||dateKey(),time:task.time||'',name:task.name}}));
+ }
+ return task;
+}
+$('taskForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const name=$('taskName').value.trim();
+ if(!name){toast('Напиши название задачи.');$('taskName').focus();return}
+ const id=$('editId').value;
+ const data={id,name,date:$('taskDate').value,time:$('taskTime').value||'',priority:$('taskPriority').value};
+ if($('taskCategory'))data.category=$('taskCategory').value;
+ if($('taskEstimate'))data.estimate=Number($('taskEstimate').value)||0;
+ if($('taskNote'))data.note=$('taskNote').value.trim();
+ const task=createTaskRecord(data,false);
+ if(!task){toast('Не удалось создать задачу.');return}
+ $('taskForm').reset();$('editId').value='';$('saveTask').textContent='+ Добавить';
+ if($('taskCategory'))$('taskCategory').value='Другое';
+ if($('taskEstimate'))$('taskEstimate').value=25;
+ persist();render();
+ window.dispatchEvent(new CustomEvent('motovich:task-added',{detail:{date:task.date||dateKey(),time:task.time||'',name:task.name}}));
+ toast(id?'Задача обновлена':'Задача добавлена');
+});
+
 function renderHabits(){const list=$('habitList');list.innerHTML=state.habits.map(h=>'<div class="habit"><input type="checkbox" '+(h.done?'checked':'')+' aria-label="Отметить привычку" onchange="toggleHabit(\''+h.id+'\')"><span style="flex:1;'+(h.done?'text-decoration:line-through;color:var(--muted)':'')+'">'+esc(h.name)+'</span><button class="btn danger" onclick="removeHabit(\''+h.id+'\')">×</button></div>').join('')||'<div class="empty">Добавь привычку, с которой начнёшь.</div>';$('habitCount').textContent=state.habits.filter(h=>h.done).length+' / '+state.habits.length;$('habitProgress').style.width=(state.habits.length?state.habits.filter(h=>h.done).length/state.habits.length*100:0)+'%'}function toggleHabit(id){const h=state.habits.find(h=>h.id===id);if(h){h.done=!h.done;state.habitHistory=state.habitHistory||{};state.habitHistory[dateKey()]=state.habitHistory[dateKey()]||[];if(h.done&&!state.habitHistory[dateKey()].includes(id))state.habitHistory[dateKey()].push(id);if(!h.done)state.habitHistory[dateKey()]=state.habitHistory[dateKey()].filter(x=>x!==id)}persist();render()}function removeHabit(id){state.habits=state.habits.filter(h=>h.id!==id);persist();render()}function addHabit(){const n=prompt('Название новой привычки');if(n&&n.trim()){state.habits.push({id:String(Date.now()),name:n.trim().slice(0,80),done:false});persist();render()}}
 $('energySlider').addEventListener('input',e=>{$('energyVal').textContent=e.target.value;state.energy=Number(e.target.value);persist();if(typeof renderHomeWidgets==='function')renderHomeWidgets()});
 const TIMER_KEY=KEY+'.focusTimer';let focusMinutes=45,breakMinutes=15,remaining=2700,interval=null,isBreak=false,timerDeadline=0;function fmt(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}function updateTimer(){$('timerDisplay').textContent=fmt(remaining);$('timerMode').textContent=isBreak?'Перерыв · '+breakMinutes+' минут':'Рабочий интервал · '+focusMinutes+' минут'}function saveTimerState(){try{localStorage.setItem(TIMER_KEY,JSON.stringify({focusMinutes,breakMinutes,remaining,isBreak,deadline:timerDeadline||0}))}catch(e){}}function setFocus(f,b){pauseTimer();focusMinutes=Math.max(1,Math.min(120,Number(f)||45));breakMinutes=Math.max(1,Math.min(60,Number(b)||15));isBreak=false;remaining=focusMinutes*60;timerDeadline=0;updateTimer();saveTimerState()}function pauseTimer(){if(interval){clearInterval(interval);interval=null}if(timerDeadline)remaining=Math.max(0,Math.ceil((timerDeadline-Date.now())/1000));timerDeadline=0;$('timerStart').textContent='▶ Старт';saveTimerState()}function recordFocusCompletion(){state.cycles=(Number(state.cycles)||0)+1;state.focusMinutesTotal=(Number(state.focusMinutesTotal)||0)+focusMinutes;if(!Array.isArray(state.focusHistory))state.focusHistory=[];state.focusHistory.push({id:String(Date.now()),date:dateKey(),minutes:focusMinutes,completedAt:new Date().toISOString()});state.focusHistory=state.focusHistory.slice(-2000)}function startTimer(resume=false){if(interval){pauseTimer();return}if(!resume||!timerDeadline||timerDeadline<=Date.now())timerDeadline=Date.now()+Math.max(0,remaining)*1000;$('timerStart').textContent='Ⅱ Пауза';saveTimerState();interval=setInterval(()=>{remaining=Math.max(0,Math.ceil((timerDeadline-Date.now())/1000));updateTimer();if(remaining<=0){clearInterval(interval);interval=null;timerDeadline=0;saveTimerState();$('timerStart').textContent='▶ Старт';if(!isBreak){recordFocusCompletion();isBreak=true;remaining=breakMinutes*60;toast('Фокус завершён. Время отдохнуть!')}else{isBreak=false;remaining=focusMinutes*60;toast('Перерыв завершён. Можно продолжать!')}persist();render();updateTimer();saveTimerState()}},500)}function restoreTimerState(){let saved;try{saved=JSON.parse(localStorage.getItem(TIMER_KEY)||'null')}catch(e){saved=null}if(!saved||typeof saved!=='object'||Array.isArray(saved))return;focusMinutes=Math.max(1,Math.min(120,Number(saved.focusMinutes)||45));breakMinutes=Math.max(1,Math.min(60,Number(saved.breakMinutes)||15));isBreak=Boolean(saved.isBreak);remaining=Math.max(0,Math.min(7200,Number(saved.remaining)||focusMinutes*60));const deadline=Number(saved.deadline)||0;if(deadline>Date.now()){timerDeadline=deadline;remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));startTimer(true);return}timerDeadline=0;if(deadline>0){saveTimerState();if(isBreak){isBreak=false;remaining=focusMinutes*60;toast('Перерыв завершён. Можно продолжать!')}else{recordFocusCompletion();isBreak=true;remaining=breakMinutes*60;persist();toast('Фокус завершён. Время отдохнуть!')}}updateTimer();saveTimerState()}$('timerStart').addEventListener('click',()=>{if(interval){pauseTimer();return}startTimer()});$('timerReset').addEventListener('click',()=>{pauseTimer();isBreak=false;remaining=focusMinutes*60;updateTimer();saveTimerState()});
@@ -115,59 +159,12 @@ $('exportData').addEventListener('click',()=>{try{const blob=new Blob([JSON.stri
 function setupVoiceTaskInput(){
  const button=$('voiceTaskBtn'),input=$('taskName'),status=$('voiceTaskStatus');
  if(!button||!input||!status)return;
- input.setAttribute('lang','ru-RU');input.setAttribute('inputmode','text');input.setAttribute('autocapitalize','sentences');
- const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SpeechRecognition){
-   button.addEventListener('click',()=>{
-     status.textContent='Открой микрофон 🎙 на клавиатуре iPhone и продиктуй задачу. Для этого выбери русскую клавиатуру.';
-     input.focus({preventScroll:true});
-   });
-   return;
- }
- let recognition=null,listening=false,baseText='';
+ input.setAttribute('lang','ru-RU');
+ input.setAttribute('inputmode','text');
+ input.setAttribute('autocapitalize','sentences');
  button.addEventListener('click',()=>{
-   if(listening){try{recognition.stop()}catch(_){}return}
-   try{
-     recognition=new SpeechRecognition();
-     recognition.lang='ru-RU';
-     recognition.continuous=false;
-     recognition.interimResults=true;
-     recognition.maxAlternatives=1;
-     let finalText='';
-     baseText=input.value.trim();
-     recognition.onstart=()=>{
-       listening=true;button.classList.add('listening');button.textContent='■ Остановить запись';
-       status.textContent='Слушаю… Скажи текст задачи';
-     };
-     recognition.onresult=event=>{
-       let interim='';
-       for(let i=event.resultIndex;i<event.results.length;i++){
-         const phrase=event.results[i][0].transcript;
-         if(event.results[i].isFinal)finalText+=phrase;
-         else interim+=phrase;
-       }
-       const transcript=(finalText||interim).trim();
-       input.value=[baseText,transcript].filter(Boolean).join(' ').slice(0,160);
-       status.textContent=transcript?'Распознано: '+transcript:'Слушаю…';
-     };
-     recognition.onerror=event=>{
-       const messages={
-         'not-allowed':'Разреши доступ к микрофону в настройках браузера.',
-         'service-not-allowed':'Распознавание речи запрещено настройками браузера.',
-         'no-speech':'Речь не распознана. Попробуй ещё раз.',
-         'network':'Для распознавания речи может потребоваться интернет.'
-       };
-       status.textContent=messages[event.error]||'Не удалось распознать речь. Попробуй ещё раз.';
-     };
-     recognition.onend=()=>{
-       listening=false;button.classList.remove('listening');button.textContent='🎙 Записать голосом';
-       if(finalText.trim()){input.focus();status.textContent='Текст готов — проверь его и нажми «Добавить».'}
-     };
-     recognition.start();
-   }catch(_){
-     status.textContent='Не удалось запустить микрофон. Проверь разрешения браузера.';
-     listening=false;button.classList.remove('listening');button.textContent='🎙 Записать голосом';
-   }
+  status.textContent='Нажми 🎙 на клавиатуре iPhone — продиктованный текст появится в поле задачи.';
+  try{input.focus({preventScroll:true})}catch(_){input.focus()}
  });
 }
 setupVoiceTaskInput();
@@ -211,10 +208,8 @@ setupVoiceTaskInput();
   if(hintBox){hintBox.classList.remove('is-open');hintBox.style.display='none'}
   scheduleComposerPosition();
   if(shouldFocus){
-   requestAnimationFrame(()=>{
-    try{input.focus({preventScroll:true})}catch(_){input.focus()}
-    scheduleComposerPosition();
-   });
+   try{input.focus({preventScroll:true})}catch(_){input.focus()}
+   scheduleComposerPosition();
   }
  }
  function closeComposer(){
@@ -241,38 +236,53 @@ setupVoiceTaskInput();
   input.setAttribute('lang','ru-RU');input.setAttribute('inputmode','text');input.setAttribute('autocapitalize','sentences');
   input.placeholder='Задача… Диктуй через 🎙 на клавиатуре';
   openComposer(true);
-  requestAnimationFrame(()=>{try{input.focus({preventScroll:true})}catch(_){input.focus()}scheduleComposerPosition()});
   toast(message||'На iPhone нажми 🎙 на экранной клавиатуре.');
  }
  function addTasks(raw){
-  const voice=window.MOTOVICHVoice;
-  const parsed=voice&&typeof voice.parseTasks==='function'?voice.parseTasks(raw):[];
-  if(!parsed.length){
-   toast('Введи текст задачи перед добавлением.');
-   scheduleComposerPosition();
-   input.focus({preventScroll:true});
+  const source=String(raw||'').trim();
+  if(!source){
+   toast('Сначала введи или надиктуй задачу.');
+   openComposer(true);
    return;
   }
+  const voice=window.MOTOVICHVoice;
+  let parsed=[];
+  try{if(voice&&typeof voice.parseTasks==='function')parsed=voice.parseTasks(source)||[]}catch(_){parsed=[]}
+  parsed=parsed.filter(item=>item&&String(item.name||'').trim());
+  // If date/time parsing fails or returns no task name, never discard the user's text.
+  if(!parsed.length)parsed=[{name:source,date:'',time:'',priority:'Средний'}];
   const added=[];
   for(const item of parsed){
-   const taskDate=item.date||dateKey();
-   $('editId').value='';
-   $('taskName').value=item.name;
-   $('taskDate').value=taskDate;
-   $('taskTime').value=item.time||'';
-   $('taskPriority').value=item.priority||'Средний';
-   $('taskForm').requestSubmit();
-   window.dispatchEvent(new CustomEvent('motovich:task-added',{detail:{date:taskDate,time:item.time||'',name:item.name}}));
-   added.push({date:taskDate,time:item.time||'',name:item.name});
+   const task=createTaskRecord({
+    name:item.name,
+    date:item.date||dateKey(),
+    time:item.time||'',
+    priority:item.priority||'Средний',
+    category:'Другое',
+    estimate:25,
+    note:''
+   },false);
+   if(task)added.push(task);
   }
+  if(!added.length){
+   toast('Не удалось добавить задачу. Проверь текст и попробуй ещё раз.');
+   openComposer(true);
+   return;
+  }
+  persist();render();
+  added.forEach(task=>window.dispatchEvent(new CustomEvent('motovich:task-added',{detail:{date:task.date||dateKey(),time:task.time||'',name:task.name}})));
   input.value='';
   input.placeholder=initialPlaceholder;
   closeComposer();
   input.blur();
-  toast(added.length===1?'Задача добавлена в календарь':'Добавлено задач: '+added.length);
+  toast(added.length===1?'Задача добавлена':'Добавлено задач: '+added.length);
  }
  function startVoice(){
   if(listening&&recognition){try{recognition.stop()}catch(_){}return}
+  if(isIOSDevice){
+   showKeyboardDictationFallback('На iPhone нажми 🎙 на клавиатуре, чтобы надиктовать задачу.');
+   return;
+  }
   if(!SpeechRecognition){
    showKeyboardDictationFallback('В этом браузере голосовой ввод приложения недоступен. Используй 🎙 на клавиатуре iPhone.');
    return;
