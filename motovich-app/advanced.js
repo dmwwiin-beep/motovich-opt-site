@@ -61,7 +61,7 @@ if($('profileName')){$('profileName').value=state.profileName||'';$('compactMode
 // Date reset and dynamic screens refresh after returning to app.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(state.habitDate!==today()){state.habits.forEach(h=>h.done=false);state.habitDate=today();persist();render()}renderWater();renderPlanner();renderReview()});
 const originalRender=render;render=function(){originalRender();renderPlanner();renderWater();renderNotes();renderReview()};
-const oldDelete=deleteTask;deleteTask=function(id){const t=state.tasks.find(x=>x.id===id);if(!t||!confirm('Удалить задачу «'+t.name+'»?'))return;oldDelete(id)};
+const oldDelete=deleteTask;window.deleteTask=function(id){const t=state.tasks.find(x=>x.id===id);if(!t)return;oldDelete(id);toast('Задача удалена')};
 if(main){const h=document.querySelector('.hero h1'),p=document.querySelector('.hero p');if(h){const q=['Стань сильнее<br>день за днём.','Меньше шума.<br>Больше результата.','Сделай сегодня<br>чуть лучше вчерашнего.'];h.innerHTML=q[new Date().getDate()%q.length]}if(p&&state.profileName){const hr=new Date().getHours();p.textContent=(hr<12?'Доброе утро':hr<18?'Хорошего дня':'Хорошего вечера')+', '+state.profileName+'. Двигайся к своим целям шаг за шагом.'}}
 document.addEventListener('keydown',e=>{
   const tag=document.activeElement?.tagName||'';
