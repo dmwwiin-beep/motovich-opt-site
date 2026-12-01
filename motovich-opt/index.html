@@ -99,11 +99,11 @@ function save(){localStorage.setItem(KEY,JSON.stringify(db));if(moCloudReady){mo
 /* Cloud persistence: one private JSON state row per authenticated owner */
 const MO_SUPABASE_URL="https://yldorepyptrjrlldirnr.supabase.co";
 const MO_SUPABASE_KEY="sb_publishable_Biim8kI0IwhBIZremqL0rg_cJfSuvx8";
-let moSupabase=null,moCloudReady=false,moCloudTimer=null,moCloudBusy=false,moCloudUser=null,moCloudDirty=false,moCloudUpdatedAt=null,moCloudPoller=null;
+let moSupabase=null,moCloudReady=false,moCloudTimer=null,moCloudBusy=false,moCloudUser=null,moCloudDirty=false,moCloudUpdatedAt=null,moCloudPoller=null,moCompanyId=null,moCompanyRole=null,moRealtimeChannel=null;
 function cloudOverlay(){
  let el=document.getElementById("moCloudAuth");if(el)return el;
  el=document.createElement("div");el.id="moCloudAuth";el.className="cloud-auth";
- el.innerHTML='<div class="cloud-auth-card"><div class="brand" style="padding:0;margin-bottom:18px"><div class="mark">M</div><div><b>MOTOVICH OPT</b><small>ЗАЩИЩЁННАЯ ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ</small></div></div><h2 id="moAuthTitle">Подключение к облаку</h2><p id="moAuthText">Войди по электронной почте, чтобы накладные, склад и прибыль синхронизировались между устройствами.</p><label>Электронная почта<input id="moAuthEmail" type="email" autocomplete="email" value="wallgroup@yandex.ru" placeholder="name@example.com"></label><div id="moOtpWrap" hidden><label>Код из письма<input id="moAuthOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="Код подтверждения"></label></div><p class="cloud-auth-error" id="moAuthError"></p><div class="cloud-auth-actions"><button class="btn" id="moAuthSend">Получить код на почту</button><button class="btn secondary" id="moAuthVerify" hidden>Подтвердить код</button></div><p style="font-size:11px;margin-top:15px">Данные останутся доступны только после входа в аккаунт. Не передавай никому секретные ключи или пароль базы данных.</p></div>';
+ el.innerHTML='<div class="cloud-auth-card"><div class="brand" style="padding:0;margin-bottom:18px"><div class="mark">M</div><div><b>MOTOVICH OPT</b><small>ОБЩАЯ БАЗА КОМПАНИИ</small></div></div><h2 id="moAuthTitle">Вход в MOTOVICH OPT</h2><p id="moAuthText">Введи свою электронную почту. Владелец и сотрудники входят под разными адресами, но могут работать с общей базой по приглашению.</p><label>Электронная почта<input id="moAuthEmail" type="email" autocomplete="email" placeholder="name@example.com"></label><div id="moOtpWrap" hidden><label>Код из письма<input id="moAuthOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="Код подтверждения"></label></div><p class="cloud-auth-error" id="moAuthError"></p><div class="cloud-auth-actions"><button class="btn" id="moAuthSend">Получить код на почту</button><button class="btn secondary" id="moAuthVerify" hidden>Подтвердить код</button></div><p style="font-size:11px;margin-top:15px">После входа сотруднику потребуется код приглашения владельца. Не передавай никому секретные ключи или пароль базы данных.</p></div>';
  document.body.appendChild(el);
  document.getElementById("moAuthSend").onclick=async()=>{
   const email=document.getElementById("moAuthEmail").value.trim(),err=document.getElementById("moAuthError");
@@ -124,58 +124,90 @@ function cloudOverlay(){
  };
  return el;
 }
+function showCompanyGate(user,message){
+ let el=document.getElementById("moCloudAuth");if(!el)el=cloudOverlay();
+ el.innerHTML='<div class="cloud-auth-card"><div class="brand" style="padding:0;margin-bottom:18px"><div class="mark">M</div><div><b>MOTOVICH OPT</b><small>ПОДКЛЮЧЕНИЕ К КОМПАНИИ</small></div></div><h2>Подключение к общей базе</h2><p>Если ты сотрудник — введи код приглашения, который создал владелец. Если ты владелец и это первое подключение, создай рабочее пространство.</p><label>Код приглашения<input id="moJoinCode" autocomplete="one-time-code" placeholder="Например, A1B2C3D4E5"></label><p class="cloud-auth-error" id="moAuthError">'+(message||"")+'</p><div class="cloud-auth-actions"><button class="btn" id="moJoinCompany">Войти в компанию</button><button class="btn secondary" id="moCreateCompany">Создать компанию (владелец)</button><button class="btn ghost" id="moSignOutGate">Выйти</button></div></div>';
+ document.getElementById("moJoinCompany").onclick=async()=>{
+  const code=document.getElementById("moJoinCode").value.trim(),err=document.getElementById("moAuthError");
+  if(!code){err.textContent="Введи код приглашения.";return}
+  err.textContent="Подключаем к компании…";
+  const {error}=await moSupabase.rpc("mo_join_company",{p_code:code});
+  if(error){err.textContent=error.message;return}
+  await cloudLoadOrSeed(user);
+ };
+ document.getElementById("moCreateCompany").onclick=async()=>{
+  const err=document.getElementById("moAuthError");err.textContent="Создаём компанию…";
+  const {error}=await moSupabase.rpc("mo_create_company",{p_name:"MOTOVICH OPT"});
+  if(error){err.textContent=error.message;return}
+  await cloudLoadOrSeed(user);
+ };
+ document.getElementById("moSignOutGate").onclick=async()=>{await moSupabase.auth.signOut();location.reload()};
+}
 function cloudSetStatus(text){const e=document.getElementById("cloudStatus");if(e)e.textContent=text;const a=document.getElementById("appStatus");if(a)a.textContent=text==="Облако синхронизировано"||text==="Облако подключено"?"● Облако подключено":text==="Сохранение…"?"● Синхронизация…":"● Ожидает входа"}
 async function cloudLoadOrSeed(user){
- moCloudUser=user;cloudSetStatus("Синхронизация…");
- const {data,error}=await moSupabase.from("mo_app_state").select("state,updated_at").eq("user_id",user.id).maybeSingle();
- if(error){document.getElementById("moAuthError")&&(document.getElementById("moAuthError").textContent="Не удалось прочитать облачные данные: "+error.message);cloudSetStatus("Ошибка облака: "+error.message);return}
- if(data&&data.state&&typeof data.state==="object"){
+ moCloudUser=user;moCloudReady=false;cloudSetStatus("Синхронизация…");
+ const {data:membership,error:memberError}=await moSupabase.rpc("mo_ensure_company");
+ if(memberError){showCompanyGate(user,"Не удалось проверить компанию. Возможно, ещё не установлен SQL-модуль командного доступа: "+memberError.message);cloudSetStatus("Требуется настройка общей базы");return}
+ const member=Array.isArray(membership)?membership[0]:membership;
+ if(!member?.company_id){showCompanyGate(user);cloudSetStatus("Ожидает приглашения в компанию");return}
+ moCompanyId=member.company_id;moCompanyRole=member.role;
+ const {data,error}=await moSupabase.from("mo_app_state").select("state,updated_at").eq("company_id",moCompanyId).maybeSingle();
+ if(error){showCompanyGate(user,"Не удалось прочитать общую базу: "+error.message);cloudSetStatus("Ошибка облака");return}
+ if(data?.state&&typeof data.state==="object"){
   db=Object.assign({products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{}},data.state);
   moCloudUpdatedAt=data.updated_at||null;normalizeDatabase();localStorage.setItem(KEY,JSON.stringify(db));render();
  }else{
   const stamp=new Date().toISOString();
-  const {error:upErr}=await moSupabase.from("mo_app_state").upsert({user_id:user.id,state:db,updated_at:stamp},{onConflict:"user_id"});
-  if(upErr){document.getElementById("moAuthError")&&(document.getElementById("moAuthError").textContent="Не удалось сохранить начальные данные: "+upErr.message);cloudSetStatus("Ошибка облака: "+upErr.message);return}
+  const {error:upErr}=await moSupabase.from("mo_app_state").insert({user_id:user.id,company_id:moCompanyId,state:db,updated_at:stamp});
+  if(upErr){showCompanyGate(user,"Не удалось создать общую базу: "+upErr.message);cloudSetStatus("Ошибка облака");return}
   moCloudUpdatedAt=stamp;
  }
  moCloudReady=true;moCloudDirty=false;document.getElementById("moCloudAuth")?.remove();cloudSetStatus("Облако синхронизировано");startCloudRefresh();
 }
 function scheduleCloudSave(){
- if(!moCloudReady||!moCloudUser)return;
- moCloudDirty=true;clearTimeout(moCloudTimer);moCloudTimer=setTimeout(cloudSaveNow,900);
+ if(!moCloudReady||!moCloudUser||!moCompanyId)return;
+ moCloudDirty=true;clearTimeout(moCloudTimer);moCloudTimer=setTimeout(cloudSaveNow,700);
 }
 async function cloudSaveNow(){
- if(!moCloudReady||!moCloudUser||moCloudBusy||!moCloudDirty)return;
+ if(!moCloudReady||!moCloudUser||!moCompanyId||moCloudBusy||!moCloudDirty)return;
  moCloudBusy=true;cloudSetStatus("Сохранение…");
  try{
   while(moCloudDirty){
    moCloudDirty=false;
-   const stamp=new Date().toISOString();
-   const snapshot=JSON.parse(JSON.stringify(db));
-   const {error}=await moSupabase.from("mo_app_state").upsert({user_id:moCloudUser.id,state:snapshot,updated_at:stamp},{onConflict:"user_id"});
-   if(error)throw error;
-   moCloudUpdatedAt=stamp;
+   const stamp=new Date().toISOString(),snapshot=JSON.parse(JSON.stringify(db));
+   const {data,error}=await moSupabase.from("mo_app_state").update({state:snapshot,updated_at:stamp}).eq("company_id",moCompanyId).select("updated_at").maybeSingle();
+   if(error)throw error;if(!data)throw new Error("Нет доступа к общей базе или запись компании не найдена");
+   moCloudUpdatedAt=data.updated_at||stamp;
   }
   cloudSetStatus("Облако синхронизировано");
  }catch(e){moCloudDirty=true;console.error("MOTOVICH cloud save",e);cloudSetStatus("Ошибка облака: "+(e?.message||String(e)).slice(0,100))}
  finally{moCloudBusy=false;if(moCloudDirty)scheduleCloudSave()}
 }
+async function applyCloudSnapshot(data){
+ if(!data?.state||!data.updated_at||moCloudDirty||moCloudBusy||document.getElementById("modalroot")?.childElementCount)return;
+ if(moCloudUpdatedAt&&data.updated_at<=moCloudUpdatedAt)return;
+ db=Object.assign({products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{}},data.state);
+ moCloudUpdatedAt=data.updated_at;normalizeDatabase();localStorage.setItem(KEY,JSON.stringify(db));render();cloudSetStatus("Облако синхронизировано");
+}
 async function refreshCloudState(){
- if(!moCloudReady||!moCloudUser||moCloudBusy||moCloudDirty||document.visibilityState==="hidden"||document.getElementById("modalroot")?.childElementCount)return;
- try{
-  const {data,error}=await moSupabase.from("mo_app_state").select("state,updated_at").eq("user_id",moCloudUser.id).maybeSingle();
-  if(error)throw error;
-  if(data?.state&&data.updated_at&&(!moCloudUpdatedAt||data.updated_at>moCloudUpdatedAt)){
-   db=Object.assign({products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{}},data.state);
-   moCloudUpdatedAt=data.updated_at;normalizeDatabase();localStorage.setItem(KEY,JSON.stringify(db));render();cloudSetStatus("Облако синхронизировано");
-  }
- }catch(e){console.warn("MOTOVICH cloud refresh",e);cloudSetStatus("Ошибка облака: "+(e?.message||String(e)).slice(0,100))}
+ if(!moCloudReady||!moCompanyId||moCloudBusy||moCloudDirty||document.visibilityState==="hidden"||document.getElementById("modalroot")?.childElementCount)return;
+ try{const {data,error}=await moSupabase.from("mo_app_state").select("state,updated_at").eq("company_id",moCompanyId).maybeSingle();if(error)throw error;await applyCloudSnapshot(data)}
+ catch(e){console.warn("MOTOVICH cloud refresh",e);cloudSetStatus("Ошибка облака: "+(e?.message||String(e)).slice(0,100))}
 }
 function startCloudRefresh(){
  if(moCloudPoller)clearInterval(moCloudPoller);
- moCloudPoller=setInterval(refreshCloudState,8000);
+ if(moRealtimeChannel)moSupabase.removeChannel(moRealtimeChannel);
+ moRealtimeChannel=moSupabase.channel("mo-company-"+moCompanyId).on("postgres_changes",{event:"UPDATE",schema:"public",table:"mo_app_state",filter:"company_id=eq."+moCompanyId},payload=>applyCloudSnapshot(payload.new)).subscribe();
+ moCloudPoller=setInterval(refreshCloudState,3000);
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshCloudState()});
 }
+async function createTeamInvite(){
+ if(!moCloudReady||!["owner","admin"].includes(moCompanyRole))return toast("Создавать приглашения может только владелец или администратор");
+ const {data,error}=await moSupabase.rpc("mo_create_invite",{p_role:"cashier"});
+ if(error)return toast("Не удалось создать приглашение: "+error.message);
+ modal("Приглашение сотрудника",'<p>Отправь этот одноразовый код сотруднику. Он действует 7 дней.</p><div class="formgroup"><label>Код приглашения</label><input class="field" id="moInviteCode" readonly value="'+esc(data)+'"></div><p class="muted">Сотрудник должен войти под своей почтой и ввести этот код на экране подключения к компании.</p>',"Готово",()=>closeModal());
+}
+async function cloudSignOut(){if(!moSupabase)return;await moSupabase.auth.signOut();location.reload()}
 async function initCloud(){
  if(!window.supabase?.createClient){cloudSetStatus("Не загрузился модуль облака");return}
  moSupabase=window.supabase.createClient(MO_SUPABASE_URL,MO_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
@@ -299,7 +331,7 @@ function reports(){
 function settings(){return head("Настройки","Импорт прайса, резервное копирование и состояние синхронизации")
 +'<section class="panel"><div class="panelhead"><h3>Импорт каталога из Excel</h3></div><p class="muted">Лист «Электроника|Аксессуары»: название во 2-й колонке, цены в 3–5-й. Лист «Dyson»: название в 1-й колонке, цены во 2–4-й. Автотовары и инструкции пропускаются. Цены импортируются как цены продажи; закупочная себестоимость и остатки вносятся отдельно через «Закупки».</p><input type="file" id="excelFile" class="field" accept=".xlsx,.xls,.csv"><p class="muted" style="font-size:11px">Импорт обновляет товар при точном совпадении названия и не создаёт дубликат.</p><button class="btn" data-action="import-excel">Выбрать Excel</button></section>'
 +'<section class="panel"><div class="panelhead"><h3>Резервная копия</h3></div><div class="actions">'+button("Скачать копию","backup")+button("Восстановить из файла","restore","secondary")+'</div></section>'
-+'<section class="panel"><div class="panelhead"><h3>Облачная синхронизация</h3><span class="pill '+(moCloudReady?"green":"yellow")+'">'+(moCloudReady?"Подключена":"Ожидает входа")+'</span></div><p class="muted">'+(moCloudReady?"Данные привязаны к твоему аккаунту Supabase. Приложение автоматически проверяет обновления облака примерно каждые 8 секунд.":"Войди через электронную почту, чтобы включить синхронизацию.")+' Не размещай секретный service-role ключ в браузере.</p><p class="muted" style="font-size:11px">Для одновременной работы нескольких сотрудников потребуется отдельная система ролей и проверка конфликтов изменений; текущая версия синхронизирует один аккаунт между устройствами.</p></section>'
++'<section class="panel"><div class="panelhead"><h3>Общая база MOTOVICH OPT</h3><span class="pill '+(moCloudReady?"green":"yellow")+'">'+(moCloudReady?"Синхронизирована":"Ожидает входа")+'</span></div><p class="muted">'+(moCloudReady?"Компания подключена. Твоя роль: "+esc(moCompanyRole||"участник")+". Изменения синхронизируются между аккаунтами автоматически.":"Войди по электронной почте, чтобы подключить аккаунт к компании.")+'</p>'+(moCloudReady&&["owner","admin"].includes(moCompanyRole)?'<div class="actions">'+button("＋ Пригласить сотрудника","team-invite")+'</div>':'')+(moCloudReady?'<p class="muted" style="font-size:11px">Сотрудник входит под своей почтой и использует одноразовый код приглашения. Доступ к общей базе предоставляется на уровне компании.</p>':'')+'<div class="actions">'+(moCloudReady?button("Выйти из аккаунта","cloud-signout","secondary"):"")+'</div></section>'
 +'<section class="panel"><p>Товаров: <b>'+db.products.length+'</b> · Поступлений: <b>'+db.batches.length+'</b> · Накладных: <b>'+db.invoices.length+'</b></p><button class="btn danger" data-action="clear">Очистить локальные данные</button></section>'}
 function modal(title,body,ok,fn){const root=document.getElementById("modalroot");root.innerHTML='<div class="modalback" id="modalback"><div class="modal"><h2>'+title+'</h2>'+body+'<div class="modalfoot"><button class="btn ghost" data-action="cancel">Отмена</button><button class="btn" id="modalok">'+ok+'</button></div></div></div>';root.querySelector("#modalback").onclick=e=>{if(e.target.id==="modalback")closeModal()};root.querySelector("#modalok").onclick=fn}
 function closeModal(){document.getElementById("modalroot").innerHTML=""}
@@ -533,7 +565,7 @@ const del=document.getElementById("receipt-delete");if(del)del.onclick=()=>{clos
 function importExcel(){let input=document.getElementById("excelFile");if(!input){go("settings");setTimeout(importExcel,100);return}input.click();input.onchange=async()=>{const file=input.files[0];if(!file)return;try{const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});let added=0,updated=0;wb.SheetNames.forEach(sn=>{if(/авто|условия|дроп|сотруднич/i.test(sn))return;const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null});rows.forEach(row=>{let name="",prices=[];if(/электроника|аксессуар/i.test(sn)){if(typeof row[1]==="string"&&row[1].trim()){name=row[1].trim();prices=row.slice(2,5).filter(v=>typeof v==="number")}}else if(/dyson/i.test(sn)){if(typeof row[0]==="string"&&row[0].trim()){name=row[0].trim();prices=row.slice(1,4).filter(v=>typeof v==="number")}}if(!name||!prices.length)return;let p=db.products.find(x=>x.name.toLowerCase()===name.toLowerCase());if(p){p.sellPrice=prices[0];p.priceTiers=prices;updated++}else{db.products.push({id:uid(),name,category:/dyson/i.test(sn)?"Dyson":"Электроника и аксессуары",sellPrice:prices[0],priceTiers:prices,sku:""});added++}})});db.lastImport={name:file.name,at:Date.now()};save();go("stock");toast("Импорт готов: добавлено "+added+", обновлено "+updated)}catch(e){toast("Ошибка Excel: "+e.message)}}}
 function backup(){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.href=u;a.download="motovich-opt-backup.json";a.click();URL.revokeObjectURL(u)}
 function restore(){const i=document.createElement("input");i.type="file";i.accept=".json";i.onchange=async()=>{try{const x=JSON.parse(await i.files[0].text());if(!x.products||!x.invoices||!x.batches)throw Error();db=x;save();render();toast("Резервная копия восстановлена")}catch(e){toast("Неверный файл резервной копии")}};i.click()}
-function bind(){document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{const a=b.dataset.action,id=b.dataset.id;if(a==="new-invoice")newInvoice();if(a==="new-product")newProduct();if(a==="edit-product")editProduct(id);if(a==="delete-product")deleteProduct(id);if(a==="new-client")newClient();if(a==="edit-client")editClient(id);if(a==="delete-client")deleteClient(id);if(a==="new-purchase")newPurchase();if(a==="new-expense")newExpense();if(a==="edit-expense")editExpense(id);if(a==="delete-expense")deleteExpense(id);if(a==="close-invoice")closeInvoice(id);if(a==="register-payment")registerPayment(id);if(a==="view-invoice")showInvoice(id);if(a==="edit-invoice")editInvoice(id);if(a==="delete-invoice")deleteInvoice(id);if(a==="cancel")closeModal();if(a==="import-excel")importExcel();if(a==="backup")backup();if(a==="restore")restore();if(a==="clear"&&confirm("Удалить все данные из этого браузера?")){localStorage.removeItem(KEY);db={products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[]};render()}});const ps=document.getElementById("prodSearch");if(ps)ps.oninput=()=>{document.getElementById("prodRows").innerHTML=productRows(db.products.filter(p=>(p.name+" "+p.category+" "+(p.sku||"")).toLowerCase().includes(ps.value.toLowerCase())));bind()};const is=document.getElementById("invSearch"),f=document.getElementById("invFilter");function filter(){document.getElementById("invRows").innerHTML=invoiceRows(db.invoices.filter(i=>(f.value==="all"||i.status===f.value)&&(i.number+" "+i.clientName).toLowerCase().includes(is.value.toLowerCase())));bind()}if(is)is.oninput=filter;if(f)f.onchange=filter}
+function bind(){document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{const a=b.dataset.action,id=b.dataset.id;if(a==="team-invite")createTeamInvite();if(a==="cloud-signout")cloudSignOut();if(a==="new-invoice")newInvoice();if(a==="new-product")newProduct();if(a==="edit-product")editProduct(id);if(a==="delete-product")deleteProduct(id);if(a==="new-client")newClient();if(a==="edit-client")editClient(id);if(a==="delete-client")deleteClient(id);if(a==="new-purchase")newPurchase();if(a==="new-expense")newExpense();if(a==="edit-expense")editExpense(id);if(a==="delete-expense")deleteExpense(id);if(a==="close-invoice")closeInvoice(id);if(a==="register-payment")registerPayment(id);if(a==="view-invoice")showInvoice(id);if(a==="edit-invoice")editInvoice(id);if(a==="delete-invoice")deleteInvoice(id);if(a==="cancel")closeModal();if(a==="import-excel")importExcel();if(a==="backup")backup();if(a==="restore")restore();if(a==="clear"&&confirm("Удалить все данные из этого браузера?")){localStorage.removeItem(KEY);db={products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[]};render()}});const ps=document.getElementById("prodSearch");if(ps)ps.oninput=()=>{document.getElementById("prodRows").innerHTML=productRows(db.products.filter(p=>(p.name+" "+p.category+" "+(p.sku||"")).toLowerCase().includes(ps.value.toLowerCase())));bind()};const is=document.getElementById("invSearch"),f=document.getElementById("invFilter");function filter(){document.getElementById("invRows").innerHTML=invoiceRows(db.invoices.filter(i=>(f.value==="all"||i.status===f.value)&&(i.number+" "+i.clientName).toLowerCase().includes(is.value.toLowerCase())));bind()}if(is)is.oninput=filter;if(f)f.onchange=filter}
 function boot(){
  load();
  page="invoices";
@@ -546,6 +578,6 @@ function boot(){
 }
 boot();
 initCloud().catch(e=>{console.error("Cloud init",e);cloudSetStatus("Ошибка подключения")});
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261201-32").catch(()=>{}));
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261201-33").catch(()=>{}));
 })();
 </script></body></html>
