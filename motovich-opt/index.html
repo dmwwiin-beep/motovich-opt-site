@@ -103,16 +103,16 @@ let moSupabase=null,moCloudReady=false,moCloudTimer=null,moCloudBusy=false,moClo
 function cloudOverlay(){
  let el=document.getElementById("moCloudAuth");if(el)return el;
  el=document.createElement("div");el.id="moCloudAuth";el.className="cloud-auth";
- el.innerHTML='<div class="cloud-auth-card"><div class="brand" style="padding:0;margin-bottom:18px"><div class="mark">M</div><div><b>MOTOVICH OPT</b><small>ОБЩАЯ БАЗА КОМПАНИИ</small></div></div><h2 id="moAuthTitle">Вход в MOTOVICH OPT</h2><p id="moAuthText">Введи свою электронную почту. Владелец и сотрудники входят под разными адресами, но могут работать с общей базой по приглашению.</p><label>Электронная почта<input id="moAuthEmail" type="email" autocomplete="email" placeholder="name@example.com"></label><div id="moOtpWrap" hidden><label>Код из письма<input id="moAuthOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="Код подтверждения"></label></div><p class="cloud-auth-error" id="moAuthError"></p><div class="cloud-auth-actions"><button class="btn" id="moAuthSend">Получить код на почту</button><button class="btn secondary" id="moAuthVerify" hidden>Подтвердить код</button></div><p style="font-size:11px;margin-top:15px">После входа сотруднику потребуется код приглашения владельца. Не передавай никому секретные ключи или пароль базы данных.</p></div>';
+ el.innerHTML='<div class="cloud-auth-card"><div class="brand" style="padding:0;margin-bottom:18px"><div class="mark">M</div><div><b>MOTOVICH OPT</b><small>ОБЩАЯ БАЗА КОМПАНИИ</small></div></div><h2 id="moAuthTitle">Вход в MOTOVICH OPT</h2><p id="moAuthText">Добавь MOTOVICH OPT на экран «Домой» и запрашивай код уже внутри приложения. Введи свою электронную почту: владелец и сотрудники входят под разными адресами и работают с общей базой по приглашению.</p><label>Электронная почта<input id="moAuthEmail" type="email" autocomplete="email" placeholder="name@example.com"></label><div id="moOtpWrap" hidden><label>Код из письма<input id="moAuthOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="Код подтверждения"></label></div><p class="cloud-auth-error" id="moAuthError"></p><div class="cloud-auth-actions"><button class="btn" id="moAuthSend">Получить код на почту</button><button class="btn secondary" id="moAuthVerify" hidden>Подтвердить код</button></div><p style="font-size:11px;margin-top:15px">После входа сотруднику потребуется код приглашения владельца. Не передавай никому секретные ключи или пароль базы данных.</p></div>';
  document.body.appendChild(el);
  document.getElementById("moAuthSend").onclick=async()=>{
   const email=document.getElementById("moAuthEmail").value.trim(),err=document.getElementById("moAuthError");
   if(!email){err.textContent="Введи электронную почту.";return}
   err.textContent="Отправляем письмо…";
-  const {error}=await moSupabase.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:"https://dmwwiin-beep.github.io/motovich-opt-site/motovich-opt/"}});
+  const {error}=await moSupabase.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
   if(error){err.textContent=error.message;return}
   document.getElementById("moOtpWrap").hidden=false;document.getElementById("moAuthVerify").hidden=false;
-  document.getElementById("moAuthSend").textContent="Отправить код ещё раз";err.textContent="Письмо отправлено. Введи код из письма Supabase.";
+  document.getElementById("moAuthSend").textContent="Отправить код ещё раз";err.textContent="Письмо отправлено. Открой его и введи цифровой код здесь. Не переходи по ссылке из письма.";
  };
  document.getElementById("moAuthVerify").onclick=async()=>{
   const email=document.getElementById("moAuthEmail").value.trim(),token=document.getElementById("moAuthOtp").value.trim(),err=document.getElementById("moAuthError");
