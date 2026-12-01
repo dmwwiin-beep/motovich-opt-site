@@ -1,5 +1,6 @@
 -- MOTOVICH OPT accounting foundation for a dedicated Supabase project
-create extension if not exists pgcrypto;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 create table if not exists public.mo_profiles(user_id uuid primary key references auth.users(id) on delete cascade,role text not null default 'cashier' check(role in ('owner','admin','cashier','warehouse')),display_name text,created_at timestamptz not null default now());
 create table if not exists public.mo_products(id uuid primary key default gen_random_uuid(),name text not null,sku text,category text,sale_price numeric(14,2) not null default 0 check(sale_price>=0),price_tiers jsonb not null default '[]'::jsonb,active boolean not null default true,created_at timestamptz not null default now());
 create table if not exists public.mo_clients(id uuid primary key default gen_random_uuid(),name text not null,phone text,note text,created_at timestamptz not null default now());
