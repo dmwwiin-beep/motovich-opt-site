@@ -97,6 +97,7 @@ let db={products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],s
 function save(){localStorage.setItem(KEY,JSON.stringify(db));if(moCloudReady){moCloudDirty=true;scheduleCloudSave()}}
 
 /* Cloud persistence: one private JSON state row per authenticated owner */
+const MO_PENDING_EMAIL_KEY="motovichOptPendingEmailV1";
 const MO_SUPABASE_URL="https://yldorepyptrjrlldirnr.supabase.co";
 const MO_SUPABASE_KEY="sb_publishable_Biim8kI0IwhBIZremqL0rg_cJfSuvx8";
 let moSupabase=null,moCloudReady=false,moCloudTimer=null,moCloudBusy=false,moCloudUser=null,moCloudDirty=false,moCloudUpdatedAt=null,moCloudPoller=null,moCompanyId=null,moCompanyRole=null,moRealtimeChannel=null,moCloudResumePromise=null;
@@ -105,10 +106,13 @@ function cloudOverlay(){
  el=document.createElement("div");el.id="moCloudAuth";el.className="cloud-auth";
  el.innerHTML='<div class="cloud-auth-card"><div class="brand" style="padding:0;margin-bottom:18px"><div class="mark">M</div><div><b>MOTOVICH OPT</b><small>ОБЩАЯ БАЗА КОМПАНИИ</small></div></div><h2 id="moAuthTitle">Вход в MOTOVICH OPT</h2><p id="moAuthText">Добавь MOTOVICH OPT на экран «Домой» и запрашивай код уже внутри приложения. Введи свою электронную почту: владелец и сотрудники входят под разными адресами и работают с общей базой по приглашению.</p><label>Электронная почта<input id="moAuthEmail" type="email" autocomplete="email" placeholder="name@example.com"></label><div id="moOtpWrap" hidden><label>Код из письма<input id="moAuthOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="Код подтверждения"></label></div><p class="cloud-auth-error" id="moAuthError"></p><div class="cloud-auth-actions"><button class="btn" id="moAuthSend">Получить код на почту</button><button class="btn secondary" id="moAuthVerify" hidden>Подтвердить код</button></div><p style="font-size:11px;margin-top:15px">После входа сотруднику потребуется код приглашения владельца. Не передавай никому секретные ключи или пароль базы данных.</p></div>';
  document.body.appendChild(el);
+ const pendingEmail=localStorage.getItem(MO_PENDING_EMAIL_KEY)||"";
+ if(pendingEmail){document.getElementById("moAuthEmail").value=pendingEmail;document.getElementById("moOtpWrap").hidden=false;document.getElementById("moAuthVerify").hidden=false;document.getElementById("moAuthSend").textContent="Отправить код ещё раз";document.getElementById("moAuthError").textContent="Запрос кода сохранён. Вернись из почты и введи полученный код здесь."}
  document.getElementById("moAuthSend").onclick=async()=>{
   const email=document.getElementById("moAuthEmail").value.trim(),err=document.getElementById("moAuthError");
   if(!email){err.textContent="Введи электронную почту.";return}
   err.textContent="Отправляем письмо…";
+  localStorage.setItem(MO_PENDING_EMAIL_KEY,email);
   const {error}=await moSupabase.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
   if(error){err.textContent=error.message;return}
   document.getElementById("moOtpWrap").hidden=false;document.getElementById("moAuthVerify").hidden=false;
@@ -120,6 +124,7 @@ function cloudOverlay(){
   err.textContent="Проверяем код…";
   const {data,error}=await moSupabase.auth.verifyOtp({email,token,type:"email"});
   if(error){err.textContent=error.message;return}
+  localStorage.removeItem(MO_PENDING_EMAIL_KEY);
   await cloudLoadOrSeed(data.user);
  };
  return el;
