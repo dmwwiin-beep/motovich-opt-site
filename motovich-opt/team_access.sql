@@ -1,3 +1,6 @@
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+
 -- Shared company workspace for separate owner and employee logins.
 create table if not exists public.mo_companies (
  id uuid primary key default gen_random_uuid(),
