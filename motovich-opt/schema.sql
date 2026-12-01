@@ -155,7 +155,7 @@ end; $$;
 
 create or replace function public.mo_create_invite(p_role text default 'cashier')
 returns text
-language plpgsql security definer set search_path=public,pg_temp as $$
+language plpgsql security definer set search_path=public,extensions,pg_temp as $$
 declare v_uid uuid:=auth.uid(); v_company uuid; v_code text;
 begin
  if v_uid is null then raise exception 'Требуется вход'; end if;
@@ -170,7 +170,7 @@ end; $$;
 
 create or replace function public.mo_join_company(p_code text)
 returns table(company_id uuid, role text)
-language plpgsql security definer set search_path=public,pg_temp as $$
+language plpgsql security definer set search_path=public,extensions,pg_temp as $$
 declare v_uid uuid:=auth.uid(); v_inv public.mo_company_invites;
 begin
  if v_uid is null then raise exception 'Требуется вход'; end if;
