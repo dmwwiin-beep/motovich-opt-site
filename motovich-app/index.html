@@ -165,7 +165,6 @@ function setupVoiceTaskInput(){
  input.setAttribute('inputmode','text');
  input.setAttribute('autocapitalize','sentences');
  window.OneDayFocusTaskDictation=function(){status.textContent='Нажми 🎙 на клавиатуре iPhone — продиктованный текст появится в поле задачи.';try{input.focus({preventScroll:true})}catch(_){input.focus()}return false};
- button.addEventListener('click',window.OneDayFocusTaskDictation);
 }
 setupVoiceTaskInput();
 // Compact quick-task composer with iOS visual-viewport handling and a real voice fallback.
