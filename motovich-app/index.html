@@ -346,15 +346,14 @@ setupVoiceTaskInput();
  }
  window.OneDayQuickAddFromInput=function(){try{addTasks(input.value)}catch(error){console.error('One Day task save failed',error);toast('Не удалось сохранить задачу. Попробуй ещё раз.')}return false};
  window.OneDayStartTaskDictation=function(){try{startVoice()}catch(error){console.error('One Day dictation failed',error);showKeyboardDictationFallback('Нажми 🎙 на клавиатуре iPhone, чтобы надиктовать задачу.')}return false};
- const sendButton=$('aiTaskSend');
- if(sendButton)sendButton.addEventListener('click',window.OneDayQuickAddFromInput);
+ // The send button uses its inline window.OneDayQuickAddFromInput action.
  form.addEventListener('submit',e=>{
   e.preventDefault();
   if(listening&&recognition){try{recognition.stop()}catch(_){}return}
   addTasks(input.value);
  });
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(listening&&recognition){try{recognition.stop()}catch(_){}}else addTasks(input.value)}});
- mic.addEventListener('click',startVoice);
+ // The microphone button uses its inline window.OneDayStartTaskDictation action.
  if(fab)fab.addEventListener('click',()=>openComposer(true));
  if(voiceFab)voiceFab.addEventListener('click',()=>{openComposer(false);startVoice()});
  input.addEventListener('focus',scheduleComposerPosition);
