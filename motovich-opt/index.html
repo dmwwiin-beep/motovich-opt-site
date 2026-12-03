@@ -561,7 +561,7 @@ document.getElementById("poscreate").onclick=()=>{
    }
    save();closeModal();go("invoices");
    toast(wasClosed?"Накладная обновлена: склад, FIFO-себестоимость и прибыль пересчитаны":"Накладная обновлена");
-  }catch(e){db=snapshot;toast(e.message||"Не удалось сохранить изменения")}
+  }catch(e){db=snapshot;closeModal();go("invoices");toast(e.message||"Не удалось сохранить изменения")}
   return;
  }
  for(const [pid,need] of Array.from(items.reduce((map,x)=>map.set(x.productId,(map.get(x.productId)||0)+x.qty),new Map())))if(available(pid)<need)return toast("Недостаточно свободного остатка: "+(prod(pid)?.name||"товар"));
@@ -653,6 +653,6 @@ function boot(){
 }
 boot();
 initCloud().catch(e=>{console.error("Cloud init",e);cloudSetStatus("Ошибка подключения")});
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261201-38").catch(()=>{}));
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261203-39").catch(()=>{}));
 })();
 </script></body></html>
