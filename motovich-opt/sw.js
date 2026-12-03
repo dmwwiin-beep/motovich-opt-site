@@ -1,4 +1,4 @@
-const CACHE="motovich-opt-accounting-v40";
+const CACHE="motovich-opt-accounting-v41";
 const SHELL=["./","./index.html","./cashier.html","./cashier-short.html","./cashier-v2.html","./cashier-v3.html","./manifest.webmanifest","./catalog.json"];
 
 self.addEventListener("install",event=>{
