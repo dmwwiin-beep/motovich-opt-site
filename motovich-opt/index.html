@@ -587,7 +587,7 @@ function restoreClosedInvoiceStock(inv){
     else db.batches.push({id:uid(),productId:x.productId,qty:amount,unitCost:num(a.unitCost),supplier:a.supplier||("Возврат FIFO партии накладной "+inv.number),createdAt:Date.now()});
    });
   }else{
-   const amount=num(x.qty);if(amount>0)db.batches.push({id:uid(),productId:x.productId,qty:amount,unitCost:amount?num(x.cogs)/amount:0,supplier:"Возврат при редактировании старой накладной "+inv.number,createdAt:Date.now()});
+   const amount=num(x.qty);if(amount>0)db.batches.push({id:uid(),productId:x.productId,qty:amount,unitCost:amount?num(x.cogs)/amount:0,supplier:"Возврат исторической FIFO-себестоимости при редактировании "+inv.number,createdAt:0});
   }
  });
  db.movements=db.movements.filter(m=>!(m.invoiceId===inv.id&&m.type==="sale"));
