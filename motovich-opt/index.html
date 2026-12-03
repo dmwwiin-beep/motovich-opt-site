@@ -583,8 +583,8 @@ function restoreClosedInvoiceStock(inv){
    allocations.forEach(a=>{
     const amount=num(a.qty);if(!amount)return;
     const batch=db.batches.find(b=>b.id===a.batchId);
-    if(batch)batch.qty=num(batch.qty)+amount;
-    else db.batches.push({id:uid(),productId:x.productId,qty:amount,unitCost:num(a.unitCost),supplier:a.supplier||("Возврат FIFO партии накладной "+inv.number),createdAt:Date.now()});
+    if(batch&&num(batch.unitCost)===num(a.unitCost))batch.qty=num(batch.qty)+amount;
+    else db.batches.push({id:uid(),productId:x.productId,qty:amount,unitCost:num(a.unitCost),supplier:a.supplier||batch?.supplier||("Возврат FIFO партии накладной "+inv.number),createdAt:a.createdAt??batch?.createdAt??Date.now()});
    });
   }else{
    const amount=num(x.qty);if(amount>0)db.batches.push({id:uid(),productId:x.productId,qty:amount,unitCost:amount?num(x.cogs)/amount:0,supplier:"Возврат исторической FIFO-себестоимости при редактировании "+inv.number,createdAt:0});
