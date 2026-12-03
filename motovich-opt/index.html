@@ -375,13 +375,16 @@ function newExpense(){if(!canManageFinance())return toast("Добавлять р
 function editExpense(id){if(!canManageFinance())return toast("Управление расходами доступно только владельцу");const e=db.expenses.find(x=>x.id===id);if(!e)return;modal("Редактировать расход",expenseForm(e),"Сохранить",()=>{const amount=num(document.getElementById("eamount").value);if(!amount)return toast("Укажи сумму");e.category=document.getElementById("ecat").value;e.amount=amount;e.note=document.getElementById("enote").value;save();closeModal();go("expenses");toast("Расход обновлён")})}
 function deleteExpense(id){if(!canManageFinance())return toast("Управление расходами доступно только владельцу");const e=db.expenses.find(x=>x.id===id);if(!e)return;if(!confirm("Удалить расход "+fmt(e.amount)+"?"))return;db.expenses=db.expenses.filter(x=>x.id!==id);save();render();toast("Расход удалён")}
 function newPurchase(){if(!db.products.length)return toast("Сначала загрузи каталог");modal("Поступление товара",'<div class="formgrid"><div class="formgroup full"><label>Товар</label><select class="field" id="bprod">'+db.products.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join("")+'</select></div><div class="formgroup"><label>Количество, шт.</label><input class="field" id="bqty" type="number" min="1"></div><div class="formgroup"><label>Закупка за 1 шт., ₽</label><input class="field" id="bcost" type="number" min="0" step="0.01" value="'+num(db.products[0]?.purchaseCost||0)+'"></div><div class="formgroup full"><label>Поставщик / партия</label><input class="field" id="bsupplier"></div></div>',"Принять на склад",()=>{const q=num(document.getElementById("bqty").value),rawCost=document.getElementById("bcost").value.trim(),cost=num(rawCost),product=prod(document.getElementById("bprod").value);if(!q||!rawCost||cost<0)return toast("Укажи количество и закупочную цену (0 допустим, если товар бесплатный)");if(product)product.purchaseCost=cost;db.batches.push({id:uid(),productId:document.getElementById("bprod").value,qty:q,unitCost:cost,supplier:document.getElementById("bsupplier").value,createdAt:Date.now()});save();closeModal();go("purchases");toast("Партия добавлена, себестоимость сохранена в карточке товара")})}
-function newInvoice(){
-if(!db.products.length)return toast("Сначала импортируй товары");
-draft=[];
-const opts='<option value="">Розничный клиент</option>'+db.clients.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join("");
+function newInvoice(editId){
+const editingInvoice=editId?db.invoices.find(x=>x.id===editId):null;
+if(editId&&!editingInvoice)return toast("Накладная не найдена");
+if(!db.products.length&&!editingInvoice)return toast("Сначала импортируй товары");
+draft=editingInvoice?(editingInvoice.items||[]).map(x=>({productId:x.productId,productName:x.productName||prod(x.productId)?.name||"Товар",qty:num(x.qty),price:num(x.listPrice??x.price),discount:num(x.discount||0),discountType:x.discountType||"percent"})):[];
+const opts='<option value="">Розничный клиент</option>'+db.clients.map(c=>'<option value="'+c.id+'" '+(c.id===editingInvoice?.clientId?"selected":"")+' >'+esc(c.name)+'</option>').join("");
 const root=document.getElementById("modalroot");
-root.innerHTML='<div class="pos-backdrop" id="posback"><section class="pos-screen"><header class="pos-head"><button class="pos-menu" id="poscancel" aria-label="Закрыть">☰</button><div class="pos-title">Продажа</div><button class="pos-basket" id="posbasket" aria-label="Корзина">▤<i id="basketbadge">0</i></button></header><div class="pos-total"><span>Итого:</span><strong id="itotal">0,00</strong></div><nav class="pos-tabs"><button class="active" data-postab="catalog" aria-label="Каталог">▤</button><button data-postab="barcode" aria-label="Штрихкод">▥</button><button data-postab="search" aria-label="Поиск">⌕</button><button data-postab="add" aria-label="Добавить товар">＋</button></nav><div class="pos-search-wrap" id="possearchwrap"><input id="possearch" placeholder="Поиск товара по названию, артикулу или штрихкоду..." autocomplete="off"></div><div class="pos-main"><div class="pos-products" id="posproducts"></div><aside class="pos-cart" id="poscart"><div class="receipt-cart-head"><button type="button" id="poscartclose">←</button><b>Чек</b><button type="button" id="poscartnote">☏</button><button type="button" id="poscartclear">▤</button></div><div id="draftlines" class="pos-lines"><div class="pos-empty">Выберите товары из каталога</div></div><details class="receipt-details"><summary>Клиент и оплата</summary><div class="pos-cart-options"><label>Клиент<select class="field" id="iclient">'+opts+'</select></label><label>Оплата<select class="field" id="ipay"><option>Наличные</option><option>Перевод</option><option>Карта</option><option>Отсрочка / долг</option></select></label><label>Комментарий<input class="field" id="inote" placeholder="Необязательно"></label></div></details><div class="receipt-total" id="posfooterTotal">Итого: 0,00 ₽</div><button class="receipt-create" id="poscreate">Создать накладную</button></aside></div><footer class="pos-foot"><span id="poscount">0 товаров</span><button id="posopen-cart">Корзина накладной <b id="posfootTotal">0,00 ₽</b></button></footer></section></div>';
+root.innerHTML='<div class="pos-backdrop" id="posback"><section class="pos-screen"><header class="pos-head"><button class="pos-menu" id="poscancel" aria-label="Закрыть">☰</button><div class="pos-title">'+(editingInvoice?"Редактирование "+esc(editingInvoice.number):"Продажа")+'</div><button class="pos-basket" id="posbasket" aria-label="Корзина">▤<i id="basketbadge">0</i></button></header><div class="pos-total"><span>Итого:</span><strong id="itotal">0,00</strong></div><nav class="pos-tabs"><button class="active" data-postab="catalog" aria-label="Каталог">▤</button><button data-postab="barcode" aria-label="Штрихкод">▥</button><button data-postab="search" aria-label="Поиск">⌕</button><button data-postab="add" aria-label="Добавить товар">＋</button></nav><div class="pos-search-wrap" id="possearchwrap"><input id="possearch" placeholder="Поиск товара по названию, артикулу или штрихкоду..." autocomplete="off"></div><div class="pos-main"><div class="pos-products" id="posproducts"></div><aside class="pos-cart" id="poscart"><div class="receipt-cart-head"><button type="button" id="poscartclose">←</button><b>Чек</b><button type="button" id="poscartnote">☏</button><button type="button" id="poscartclear">▤</button></div><div id="draftlines" class="pos-lines"><div class="pos-empty">Выберите товары из каталога</div></div><details class="receipt-details"><summary>Клиент и оплата</summary><div class="pos-cart-options"><label>Клиент<select class="field" id="iclient">'+opts+'</select></label><label>Оплата<select class="field" id="ipay"><option>Наличные</option><option>Перевод</option><option>Карта</option><option>Отсрочка / долг</option></select></label><label>Комментарий<input class="field" id="inote" placeholder="Необязательно"></label></div></details><div class="receipt-total" id="posfooterTotal">Итого: 0,00 ₽</div><button class="receipt-create" id="poscreate">'+(editingInvoice?"Сохранить изменения":"Создать накладную")+'</button></aside></div><footer class="pos-foot"><span id="poscount">0 товаров</span><button id="posopen-cart">Корзина накладной <b id="posfootTotal">0,00 ₽</b></button></footer></section></div>';
 const close=()=>closeModal();
+if(editingInvoice){document.getElementById("iclient").value=editingInvoice.clientId||"";document.getElementById("ipay").value=editingInvoice.payment||"Наличные";document.getElementById("inote").value=editingInvoice.note||"";}
 document.getElementById("poscancel").onclick=close;
 document.getElementById("posback").onclick=e=>{if(e.target.id==="posback")close()};
 const cart=document.getElementById("poscart");
@@ -449,7 +452,7 @@ function refreshEditorTotal(){
 }
 function renderItemEditor(){
  const x=editingDraft;if(!x)return;
- const p=prod(x.productId),name=p?.name||"Товар";
+ const p=prod(x.productId),name=p?.name||x.productName||"Товар";
  const initials=(name.trim().split(/\\s+/).slice(0,2).map(s=>s[0]).join("")||"Т").toUpperCase();
  const stock=new Intl.NumberFormat("ru-RU").format(qty(x.productId));
  const discount=num(x.discount||0),type=x.discountType||"percent";
@@ -487,7 +490,7 @@ editor.oninput=e=>{
 function drawLines(){
  const el=document.getElementById("draftlines");if(!el)return;
  el.innerHTML=draft.length?draft.map((x,i)=>{
-  const p=prod(x.productId),name=p?.name||"Товар",initials=(name.trim().split(/\\s+/).slice(0,2).map(s=>s[0]).join("")||"Т").toUpperCase(),colors=["#795548","#ff9800","#00bcd4","#2196e9","#f44336","#9c27b0","#009688"];
+  const p=prod(x.productId),name=p?.name||x.productName||"Товар",initials=(name.trim().split(/\\s+/).slice(0,2).map(s=>s[0]).join("")||"Т").toUpperCase(),colors=["#795548","#ff9800","#00bcd4","#2196e9","#f44336","#9c27b0","#009688"];
   return '<div class="receipt-cart-row" data-pos-edit="'+i+'" role="button" tabindex="0"><span class="receipt-cart-num">'+(i+1)+'.</span><span class="receipt-cart-icon" style="background:'+colors[i%colors.length]+'">'+esc(initials)+'</span><div class="receipt-cart-info"><b>'+esc(name)+'</b><small>'+x.qty+' × '+fmt(x.price).replace(" ₽","")+'</small><div class="receipt-cart-qty"><button type="button" data-pos-dec="'+i+'">−</button><button type="button" data-pos-inc="'+i+'">＋</button><button type="button" data-pos-del="'+i+'">Убрать</button></div></div><strong>'+fmt(lineTotal(x)).replace(" ₽","")+'</strong></div>';
  }).join(""):'<div class="pos-empty">Выберите товары из каталога</div>';
  const total=cartTotal(),count=draft.reduce((s,x)=>s+x.qty,0);
@@ -531,14 +534,39 @@ document.getElementById("draftlines").addEventListener("keydown",e=>{
  }
 });
 document.getElementById("poscreate").onclick=()=>{
- const items=draft.filter(x=>x.qty>0).map(x=>({productId:x.productId,qty:num(x.qty),price:num(x.qty)>0?lineTotal(x)/num(x.qty):0,listPrice:num(x.price),discount:num(x.discount||0),discountType:x.discountType||"percent"}));
+ const items=draft.filter(x=>x.qty>0).map(x=>({productId:x.productId,productName:x.productName||prod(x.productId)?.name||"Товар",qty:num(x.qty),price:num(x.qty)>0?lineTotal(x)/num(x.qty):0,listPrice:num(x.price),discount:num(x.discount||0),discountType:x.discountType||"percent"}));
  if(!items.length)return toast("Добавьте товары в накладную");
- for(const x of items)if(available(x.productId)<x.qty)return toast("Недостаточно свободного остатка: "+prod(x.productId).name);
- const cid=document.getElementById("iclient").value,c=db.clients.find(x=>x.id===cid),total=items.reduce((s,x)=>s+x.qty*x.price,0);
- const invoice={id:uid(),number:"MO-"+String(db.invoices.length+1).padStart(5,"0"),clientId:cid,clientName:c?.name||"Розничный клиент",items,total,status:"Резерв",payment:document.getElementById("ipay").value,paid:0,note:document.getElementById("inote").value,cogs:0,createdAt:Date.now()};
+ const cid=document.getElementById("iclient").value,client=db.clients.find(x=>x.id===cid),total=items.reduce((sum,x)=>sum+x.qty*x.price,0);
+ if(editingInvoice){
+  const snapshot=JSON.parse(JSON.stringify(db)),wasClosed=editingInvoice.status==="Закрыта",wasReserved=editingInvoice.status==="Резерв";
+  const oldPaid=num(editingInvoice.paid),oldPayments=Array.isArray(editingInvoice.payments)?JSON.parse(JSON.stringify(editingInvoice.payments)):[];
+  try{
+   if(wasClosed)restoreClosedInvoiceStock(editingInvoice);
+   const required=new Map();
+   items.forEach(x=>required.set(x.productId,(required.get(x.productId)||0)+x.qty));
+   required.forEach((need,pid)=>{
+    const ownReserve=wasReserved?(editingInvoice.items||[]).filter(x=>x.productId===pid).reduce((sum,x)=>sum+num(x.qty),0):0;
+    if(available(pid)+ownReserve<need)throw new Error("Недостаточно свободного остатка: "+(prod(pid)?.name||"товар"));
+   });
+   editingInvoice.items=items;editingInvoice.total=total;editingInvoice.clientId=cid;editingInvoice.clientName=client?.name||"Розничный клиент";
+   editingInvoice.payment=document.getElementById("ipay").value;editingInvoice.note=document.getElementById("inote").value;editingInvoice.updatedAt=Date.now();
+   editingInvoice.revenue=total;
+   if(wasClosed){
+    editingInvoice.status="Резерв";editingInvoice.cogs=0;editingInvoice.paid=0;
+    finalizeInvoice(editingInvoice);
+    editingInvoice.paid=Math.min(oldPaid,total);editingInvoice.payments=oldPayments;
+   }else{
+    editingInvoice.status=wasReserved?"Резерв":editingInvoice.status;editingInvoice.cogs=0;editingInvoice.grossProfit=0;editingInvoice.netProfit=0;editingInvoice.paid=Math.min(oldPaid,total);
+    db.movements=db.movements.filter(m=>!(m.invoiceId===editingInvoice.id&&m.type==="sale"));
+   }
+   save();closeModal();go("invoices");
+   toast(wasClosed?"Накладная обновлена: склад, FIFO-себестоимость и прибыль пересчитаны":"Накладная обновлена");
+  }catch(e){db=snapshot;toast(e.message||"Не удалось сохранить изменения")}
+  return;
+ }
+ for(const [pid,need] of Array.from(items.reduce((map,x)=>map.set(x.productId,(map.get(x.productId)||0)+x.qty),new Map())))if(available(pid)<need)return toast("Недостаточно свободного остатка: "+(prod(pid)?.name||"товар"));
+ const invoice={id:uid(),number:"MO-"+String(db.invoices.length+1).padStart(5,"0"),clientId:cid,clientName:client?.name||"Розничный клиент",items,total,status:"Резерв",payment:document.getElementById("ipay").value,paid:0,note:document.getElementById("inote").value,cogs:0,createdAt:Date.now()};
  db.invoices.push(invoice);
- // Saving a counted invoice now finalizes the sale immediately:
- // FIFO cost is calculated, stock is deducted, and profit is available at once.
  try{
   finalizeInvoice(invoice);
   save();closeModal();go("invoices");
@@ -546,26 +574,46 @@ document.getElementById("poscreate").onclick=()=>{
  }catch(e){db.invoices=db.invoices.filter(x=>x.id!==invoice.id);toast(e.message)}
 };
 drawProducts();drawLines();
+if(editingInvoice){document.querySelector(".receipt-details").open=true;showCart(true)}
+}
+function restoreClosedInvoiceStock(inv){
+ (inv.items||[]).forEach(x=>{
+  const allocations=Array.isArray(x.batchAllocations)?x.batchAllocations:[];
+  if(allocations.length){
+   allocations.forEach(a=>{
+    const amount=num(a.qty);if(!amount)return;
+    const batch=db.batches.find(b=>b.id===a.batchId);
+    if(batch)batch.qty=num(batch.qty)+amount;
+    else db.batches.push({id:uid(),productId:x.productId,qty:amount,unitCost:num(a.unitCost),supplier:a.supplier||("Возврат FIFO партии накладной "+inv.number),createdAt:Date.now()});
+   });
+  }else{
+   const amount=num(x.qty);if(amount>0)db.batches.push({id:uid(),productId:x.productId,qty:amount,unitCost:amount?num(x.cogs)/amount:0,supplier:"Возврат при редактировании старой накладной "+inv.number,createdAt:Date.now()});
+  }
+ });
+ db.movements=db.movements.filter(m=>!(m.invoiceId===inv.id&&m.type==="sale"));
 }
 function finalizeInvoice(inv){
  if(!inv||inv.status==="Закрыта")return;
- let cogs=0,plan=[],virtual=new Map(),lineCosts=[];
+ let cogs=0,plan=[],virtual=new Map(),lineCosts=[],lineAllocations=[];
  for(const x of inv.items){
-  let left=num(x.qty),lineCogs=0;
+  let left=num(x.qty),lineCogs=0,allocations=[];
   const batches=db.batches.filter(b=>b.productId===x.productId&&num(b.qty)>0).sort((a,b)=>a.createdAt-b.createdAt);
   for(const b of batches){
    if(!left)break;
    const avail=virtual.has(b.id)?virtual.get(b.id):num(b.qty);
    const take=Math.min(left,avail);
-   if(take>0){virtual.set(b.id,avail-take);plan.push({batch:b,take});lineCogs+=take*num(b.unitCost);left-=take}
+   if(take>0){
+    virtual.set(b.id,avail-take);plan.push({batch:b,take});
+    allocations.push({batchId:b.id,qty:take,unitCost:num(b.unitCost),supplier:b.supplier||"",createdAt:b.createdAt||0});
+    lineCogs+=take*num(b.unitCost);left-=take;
+   }
   }
-  if(left>0)throw Error("Недостаточно остатка для списания: "+(prod(x.productId)?.name||"товар"));
-  lineCosts.push(lineCogs);cogs+=lineCogs;
+  if(left>0)throw Error("Недостаточно остатка для списания: "+(prod(x.productId)?.name||x.productName||"товар"));
+  lineCosts.push(lineCogs);lineAllocations.push(allocations);cogs+=lineCogs;
  }
  plan.forEach(p=>p.batch.qty-=p.take);
- inv.items.forEach((x,i)=>{x.cogs=lineCosts[i];x.revenue=num(x.qty)*num(x.price);x.grossProfit=x.revenue-x.cogs});
+ inv.items.forEach((x,i)=>{x.cogs=lineCosts[i];x.batchAllocations=lineAllocations[i];x.revenue=num(x.qty)*num(x.price);x.grossProfit=x.revenue-x.cogs});
  inv.cogs=cogs;inv.revenue=num(inv.total);inv.grossProfit=inv.revenue-cogs;
- // Invoice contribution after product cost; business-wide net profit also subtracts recorded overhead expenses.
  inv.netProfit=inv.grossProfit;
  inv.status="Закрыта";inv.closedAt=Date.now();inv.paid=inv.payment==="Отсрочка / долг"?0:inv.total;
  db.movements.push({type:"sale",invoiceId:inv.id,amount:inv.total,cogs,grossProfit:inv.grossProfit,netProfit:inv.netProfit,createdAt:Date.now()});
@@ -576,7 +624,7 @@ function closeInvoice(id){
  catch(e){toast(e.message)}
 }
 function registerPayment(id){const inv=db.invoices.find(x=>x.id===id);if(!inv||inv.status!=="Закрыта")return;const debt=Math.max(0,num(inv.total)-num(inv.paid));if(!debt)return toast("Задолженности нет");modal("Внести оплату",'<p class="muted">Накладная '+esc(inv.number)+'. Остаток долга: <b>'+fmt(debt)+'</b></p><div class="formgroup"><label>Сумма оплаты, ₽</label><input class="field" id="payamount" type="number" min="0.01" max="'+debt+'" step="0.01" value="'+debt+'"></div><div class="formgroup" style="margin-top:10px"><label>Способ оплаты</label><select class="field" id="paymethod"><option>Наличные</option><option>Перевод</option><option>Карта</option></select></div>',"Зачислить оплату",()=>{const amount=num(document.getElementById("payamount").value);if(amount<=0||amount>debt)return toast("Проверь сумму оплаты");inv.paid=num(inv.paid)+amount;inv.payments=inv.payments||[];inv.payments.push({amount,method:document.getElementById("paymethod").value,createdAt:Date.now()});save();closeModal();go("invoices");toast("Оплата учтена: "+fmt(amount))})}
-function editInvoice(id){const inv=db.invoices.find(x=>x.id===id);if(!inv)return;const clientOptions='<option value="">Розничный клиент</option>'+db.clients.map(c=>'<option value="'+c.id+'" '+(c.id===inv.clientId?"selected":"")+'>'+esc(c.name)+'</option>').join("");const lineFields=inv.items.map((x,i)=>'<div class="formgroup"><label>'+esc(x.productName||prod(x.productId)?.name||"Товар")+' — '+num(x.qty)+' шт.</label><input class="field invoice-edit-price" data-line="'+i+'" type="number" min="0" step="0.01" value="'+num(x.price)+'" placeholder="Цена продажи за штуку"></div>').join("");modal("Редактировать накладную "+inv.number,'<div class="formgrid"><div class="formgroup full"><label>Клиент</label><select class="field" id="invEditClient">'+clientOptions+'</select></div><div class="formgroup"><label>Способ оплаты</label><select class="field" id="invEditPayment">'+["Наличные","Перевод","Карта","Отсрочка / долг"].map(x=>'<option '+(inv.payment===x?"selected":"")+'>'+x+'</option>').join("")+'</select></div><div class="formgroup full"><label>Комментарий</label><input class="field" id="invEditNote" value="'+esc(inv.note||"")+'"></div><div class="formgroup full"><b>Цены продажи за штуку</b><small class="muted">Количество и состав проведённой продажи не меняются, чтобы сохранить корректность складского FIFO-учёта.</small></div>'+lineFields+'</div>',"Сохранить изменения",()=>{const cid=document.getElementById("invEditClient").value,c=db.clients.find(x=>x.id===cid);inv.clientId=cid;inv.clientName=c?.name||"Розничный клиент";inv.payment=document.getElementById("invEditPayment").value;inv.note=document.getElementById("invEditNote").value;document.querySelectorAll(".invoice-edit-price").forEach(input=>{const x=inv.items[Number(input.dataset.line)];if(x){x.price=num(input.value);x.revenue=num(x.qty)*num(x.price);x.grossProfit=x.revenue-num(x.cogs)}});inv.total=inv.items.reduce((sum,x)=>sum+num(x.qty)*num(x.price),0);inv.revenue=inv.total;inv.grossProfit=inv.total-num(inv.cogs);inv.netProfit=inv.grossProfit;const movement=db.movements.find(m=>m.invoiceId===id&&m.type==="sale");if(movement){movement.amount=inv.total;movement.grossProfit=inv.grossProfit;movement.netProfit=inv.netProfit}save();closeModal();go("invoices");toast("Накладная обновлена")})}
+function editInvoice(id){newInvoice(id)}
 function deleteInvoice(id){const inv=db.invoices.find(x=>x.id===id);if(!inv)return;if(!confirm("Удалить накладную "+inv.number+"? Сумма и прибыль будут исключены из отчётов. Списанный товар будет возвращён на склад по его учтённой FIFO-себестоимости."))return;if(inv.status==="Закрыта"){inv.items.forEach(x=>{const q=num(x.qty),cost=q?num(x.cogs)/q:0;if(q>0)db.batches.push({id:uid(),productId:x.productId,qty:q,unitCost:cost,supplier:"Возврат товара при удалении накладной "+inv.number,createdAt:Date.now()})})}db.invoices=db.invoices.filter(x=>x.id!==id);db.movements=db.movements.filter(x=>x.invoiceId!==id);save();render();toast("Накладная удалена, товар возвращён на склад")}
 function showInvoice(id){
 const inv=db.invoices.find(x=>x.id===id);if(!inv)return;
