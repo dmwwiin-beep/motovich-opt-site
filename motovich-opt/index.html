@@ -625,7 +625,7 @@ function closeInvoice(id){
 }
 function registerPayment(id){const inv=db.invoices.find(x=>x.id===id);if(!inv||inv.status!=="Закрыта")return;const debt=Math.max(0,num(inv.total)-num(inv.paid));if(!debt)return toast("Задолженности нет");modal("Внести оплату",'<p class="muted">Накладная '+esc(inv.number)+'. Остаток долга: <b>'+fmt(debt)+'</b></p><div class="formgroup"><label>Сумма оплаты, ₽</label><input class="field" id="payamount" type="number" min="0.01" max="'+debt+'" step="0.01" value="'+debt+'"></div><div class="formgroup" style="margin-top:10px"><label>Способ оплаты</label><select class="field" id="paymethod"><option>Наличные</option><option>Перевод</option><option>Карта</option></select></div>',"Зачислить оплату",()=>{const amount=num(document.getElementById("payamount").value);if(amount<=0||amount>debt)return toast("Проверь сумму оплаты");inv.paid=num(inv.paid)+amount;inv.payments=inv.payments||[];inv.payments.push({amount,method:document.getElementById("paymethod").value,createdAt:Date.now()});save();closeModal();go("invoices");toast("Оплата учтена: "+fmt(amount))})}
 function editInvoice(id){newInvoice(id)}
-function deleteInvoice(id){const inv=db.invoices.find(x=>x.id===id);if(!inv)return;if(!confirm("Удалить накладную "+inv.number+"? Сумма и прибыль будут исключены из отчётов. Списанный товар будет возвращён на склад по его учтённой FIFO-себестоимости."))return;if(inv.status==="Закрыта"){inv.items.forEach(x=>{const q=num(x.qty),cost=q?num(x.cogs)/q:0;if(q>0)db.batches.push({id:uid(),productId:x.productId,qty:q,unitCost:cost,supplier:"Возврат товара при удалении накладной "+inv.number,createdAt:Date.now()})})}db.invoices=db.invoices.filter(x=>x.id!==id);db.movements=db.movements.filter(x=>x.invoiceId!==id);save();render();toast("Накладная удалена, товар возвращён на склад")}
+function deleteInvoice(id){const inv=db.invoices.find(x=>x.id===id);if(!inv)return;if(!confirm("Удалить накладную "+inv.number+"? Выручка и прибыль будут исключены из отчётов. Товар из закрытой накладной вернётся в исходные FIFO-партии, если сохранено распределение списания."))return;const snapshot=JSON.parse(JSON.stringify(db));try{if(inv.status==="Закрыта")restoreClosedInvoiceStock(inv);db.invoices=db.invoices.filter(x=>x.id!==id);db.movements=db.movements.filter(m=>m.invoiceId!==id);save();render();toast("Накладная удалена, товар возвращён на склад")}catch(e){db=snapshot;render();toast("Не удалось удалить накладную: "+e.message)}}
 function showInvoice(id){
 const inv=db.invoices.find(x=>x.id===id);if(!inv)return;
 const colors=["#795548","#ff9800","#00bcd4","#2196e9","#f44336","#9c27b0","#009688"];
@@ -653,6 +653,6 @@ function boot(){
 }
 boot();
 initCloud().catch(e=>{console.error("Cloud init",e);cloudSetStatus("Ошибка подключения")});
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261203-39").catch(()=>{}));
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261203-40").catch(()=>{}));
 })();
 </script></body></html>
