@@ -154,8 +154,14 @@ jobs:
           for (const token of ['id="voiceTaskBtn"', 'id="voiceTaskStatus"', 'window.SpeechRecognition||window.webkitSpeechRecognition', "recognition.lang='ru-RU'", 'setupVoiceTaskInput();']) {
             if (!html.includes(token)) throw new Error('Russian voice task input safeguard missing: ' + token);
           }
-          if (!html.includes('Диктовка в браузере недоступна.')) {
-            throw new Error('Voice dictation fallback is missing');
+          for (const token of [
+            'window.OneDayFocusTaskDictation=function()',
+            'window.OneDayEmergencyAddTask=addQuickTask',
+            'onpointerup="return window.OneDayEmergencyAddTask',
+            'ontouchend="return window.OneDayEmergencyAddTask',
+            'Для диктовки нажми 🎙 на клавиатуре iPhone'
+          ]) {
+            if (!html.includes(token)) throw new Error('Reliable task entry/dictation control missing: ' + token);
           }
           const serviceWorker = fs.readFileSync('motovich-app/sw.js', 'utf8');
           for (const token of ["self.addEventListener('push'", "self.addEventListener('notificationclick'", 'showNotification', 'safeAppPath', '!Array.isArray(parsed)']) {
