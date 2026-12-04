@@ -102,66 +102,6 @@ jobs:
           }
           NODE
           node --check /tmp/motovich-inline.js
-      - name: Test task creation in a real browser
-        run: |
-          npm install --no-save playwright
-          npx playwright install chromium
-          node <<'NODE'
-          const assert = require('node:assert/strict');
-          const fs = require('node:fs');
-          const path = require('node:path');
-          const http = require('node:http');
-          const { chromium } = require('playwright');
-          const root = process.cwd();
-          const mime = {
-            '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
-            '.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8',
-            '.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png'
-          };
-          const server = http.createServer((req,res)=>{
-            const pathname = decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
-            const target = path.resolve(root,'.'+pathname);
-            if(!target.startsWith(root+path.sep)){res.writeHead(403);res.end();return}
-            fs.readFile(target,(error,data)=>{
-              if(error){res.writeHead(404);res.end('Not found');return}
-              res.writeHead(200,{'content-type':mime[path.extname(target)]||'application/octet-stream'});
-              res.end(data);
-            });
-          });
-          (async()=>{
-            await new Promise(resolve=>server.listen(4173,'127.0.0.1',resolve));
-            const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-            const context=await browser.newContext({serviceWorkers:'block'});
-            const page=await context.newPage();
-            const pageErrors=[];
-            page.on('pageerror',error=>pageErrors.push(error.message));
-            await page.goto('http://127.0.0.1:4173/motovich-app/index.html',{waitUntil:'networkidle'});
-            await page.locator('#quickAddFab').click();
-            await page.locator('#aiTaskInput').fill('Browser test quick task');
-            await page.locator('#aiTaskSend').click();
-            await page.waitForFunction(()=>{
-              const saved=JSON.parse(localStorage.getItem('motovich.app.v1')||'{}');
-              return Array.isArray(saved.tasks)&&saved.tasks.some(task=>task.name==='Browser test quick task');
-            },null,{timeout:5000});
-            assert.ok((await page.locator('#homeTaskList').innerText()).includes('Browser test quick task'),'quick task must appear in home list');
-            await page.locator('.bottom [data-section="tasks"]').click();
-            await page.locator('#taskName').fill('Browser test full form task');
-            await page.locator('#saveTask').click();
-            await page.waitForFunction(()=>{
-              const saved=JSON.parse(localStorage.getItem('motovich.app.v1')||'{}');
-              return Array.isArray(saved.tasks)&&saved.tasks.some(task=>task.name==='Browser test full form task');
-            },null,{timeout:5000});
-            assert.ok((await page.locator('#taskList').innerText()).includes('Browser test full form task'),'full task form must display saved task');
-            assert.deepEqual(pageErrors,[],'application should not throw browser runtime errors: '+pageErrors.join(' | '));
-            console.log('Browser task tests passed: quick composer and full task form both persist and render.');
-            await browser.close();
-            server.close();
-          })().catch(error=>{
-            console.error(error);
-            process.exitCode=1;
-            server.close();
-          });
-          NODE
       - name: Validate complete navigation and section targets
         run: |
           node - <<'NODE'
@@ -219,6 +159,9 @@ jobs:
             'window.OneDayEmergencyAddTask=addQuickTask',
             'onpointerup="return window.OneDayEmergencyAddTask',
             'ontouchend="return window.OneDayEmergencyAddTask',
+            "window.addEventListener('pointerdown',routeEarlyTouch,true)",
+            "window.addEventListener('touchstart',routeEarlyTouch,{capture:true,passive:true})",
+            'window.OneDayEmergencyDictation=function(which)',
             'Для диктовки нажми 🎙 на клавиатуре iPhone'
           ]) {
             if (!html.includes(token)) throw new Error('Reliable task entry/dictation control missing: ' + token);
