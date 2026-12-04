@@ -1,6 +1,6 @@
 /* MOTOVICH PWA service worker: offline shell + Web Push notifications. */
 'use strict';
-const CACHE = 'motovich-shell-v34';
+const CACHE = 'motovich-shell-v35';
 const SHELL = [
   './',
   './index.html',
