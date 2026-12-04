@@ -167,6 +167,15 @@ const $=id=>document.getElementById(id);const KEY='motovich.app.v1';const dateKe
    event.preventDefault();event.stopImmediatePropagation();window.OneDayEmergencyDictation('task');return;
   }
  },true);
+ function routeEarlyTouch(event){
+  const target=event.target;
+  if(!target||!target.closest)return;
+  if(target.closest('#aiTaskSend')){addQuickTask();return}
+  if(target.closest('#aiTaskMic')){window.OneDayEmergencyDictation('quick');return}
+  if(target.closest('#voiceTaskBtn')){window.OneDayEmergencyDictation('task');return}
+ }
+ window.addEventListener('pointerdown',routeEarlyTouch,true);
+ window.addEventListener('touchstart',routeEarlyTouch,{capture:true,passive:true});
  window.OneDayEmergencyAddTask=addQuickTask;
  let lastDictationAt=0;
  window.OneDayEmergencyDictation=function(which){
