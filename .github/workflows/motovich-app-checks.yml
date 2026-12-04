@@ -159,6 +159,8 @@ jobs:
             'window.OneDayEmergencyAddTask=addQuickTask',
             'onpointerup="return window.OneDayEmergencyAddTask',
             'ontouchend="return window.OneDayEmergencyAddTask',
+            'onpointerdown="return window.OneDayEmergencyAddTask',
+            'ontouchstart="return window.OneDayEmergencyAddTask',
             "window.addEventListener('pointerdown',routeEarlyTouch,true)",
             "window.addEventListener('touchstart',routeEarlyTouch,{capture:true,passive:true})",
             'window.OneDayEmergencyDictation=function(which)',
