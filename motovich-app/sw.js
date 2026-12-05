@@ -1,6 +1,6 @@
 /* One Day minimal offline shell */
 'use strict';
-const CACHE='one-day-shell-v40';
+const CACHE='one-day-shell-v41';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./privacy.html','./account-deletion.html','./play-store-readiness.html','./advanced.js','./pro.js','./cloud-sync.js','./voice-task.js'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>(key.startsWith('one-day-shell-')||key.startsWith('motovich-shell-'))&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
