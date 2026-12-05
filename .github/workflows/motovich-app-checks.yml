@@ -71,13 +71,15 @@ jobs:
         run: |
           node - <<'NODE'
           const fs = require('node:fs');
-          const script = html.match(/<script>([\\s\\S]*?)<\\/script>/);
-          if (!script) throw new Error('Inline app script was not found');
-          fs.writeFileSync('/tmp/one-day-inline.js', script[1]);
+          const html = fs.readFileSync('motovich-app/index.html', 'utf8');
+          const scriptStart = html.indexOf('<script>');
+          const scriptEnd = html.indexOf('</script>', scriptStart);
+          if (scriptStart < 0 || scriptEnd < 0) throw new Error('Inline app script was not found');
+          fs.writeFileSync('/tmp/one-day-inline.js', html.slice(scriptStart + 8, scriptEnd));
           for (const token of ['id="taskForm"', 'id="taskInput"', 'id="addTaskButton"', 'id="voiceButton"', 'id="taskList"', "addButton.addEventListener('click'", "form.addEventListener('submit'", "recognition.lang='ru-RU'", "localStorage.setItem(KEY"]) {
             if (!html.includes(token)) throw new Error('Task app feature missing: ' + token);
           }
-          if (/<script\\s+src=/.test(html)) throw new Error('Legacy app modules must not load in the minimal task app');
+          if (html.includes('<script src=')) throw new Error('Legacy app modules must not load in the minimal task app');
           if (html.includes('Привычки') || html.includes('Аналитика') || html.includes('Медитация')) throw new Error('Legacy productivity sections must not appear in the minimal task app');
           const manifest = JSON.parse(fs.readFileSync('motovich-app/manifest.webmanifest', 'utf8'));
           if (!manifest.name || !manifest.id || !manifest.start_url || !manifest.scope) throw new Error('PWA manifest is missing required fields');
