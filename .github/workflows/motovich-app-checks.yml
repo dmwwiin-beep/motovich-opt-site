@@ -76,7 +76,7 @@ jobs:
           const scriptEnd = html.indexOf('</script>', scriptStart);
           if (scriptStart < 0 || scriptEnd < 0) throw new Error('Inline app script was not found');
           fs.writeFileSync('/tmp/one-day-inline.js', html.slice(scriptStart + 8, scriptEnd));
-          for (const token of ['id="taskForm"', 'id="taskInput"', 'id="addTaskButton"', 'id="voiceButton"', 'id="taskList"', "addButton.addEventListener('click'", "form.addEventListener('submit'", "recognition.lang='ru-RU'", "localStorage.setItem(KEY"]) {
+          for (const token of ['id="taskForm"', 'id="taskInput"', 'id="addTaskButton"', 'id="voiceButton"', 'id="taskList"', "addButton.addEventListener('click'", 'tasks=tasks.filter(x=>x.id!==t.id)', "form.addEventListener('submit'", "recognition.lang='ru-RU'", "localStorage.setItem(KEY"]) {
             if (!html.includes(token)) throw new Error('Task app feature missing: ' + token);
           }
           if (html.includes('<script src=')) throw new Error('Legacy app modules must not load in the minimal task app');
