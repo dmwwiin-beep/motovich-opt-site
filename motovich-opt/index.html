@@ -149,25 +149,37 @@ function showCompanyGate(user,message){
  document.getElementById("moSignOutGate").onclick=async()=>{await moSupabase.auth.signOut();location.reload()};
 }
 function cloudSetStatus(text){const e=document.getElementById("cloudStatus");if(e)e.textContent=text;const a=document.getElementById("appStatus");if(a)a.textContent=text==="Облако синхронизировано"||text==="Облако подключено"?"● Облако подключено":text==="Сохранение…"?"● Синхронизация…":"● Ожидает входа"}
+function showCloudRetry(user,message){
+ let el=document.getElementById("moCloudAuth");if(!el)el=cloudOverlay();
+ el.innerHTML='<div class="cloud-auth-card"><div class="brand" style="padding:0;margin-bottom:18px"><div class="mark">M</div><div><b>MOTOVICH OPT</b><small>ВОССТАНОВЛЕНИЕ ПОДКЛЮЧЕНИЯ</small></div></div><h2>Аккаунт уже подключён</h2><p>Учётная запись сотрудника найдена в компании. Повторный код приглашения не нужен. Не создавай новую компанию и не вводи приглашение повторно.</p><p class="cloud-auth-error" id="moAuthError">'+String(message||"Не удалось загрузить общую базу.").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p><div class="cloud-auth-actions"><button class="btn" id="moRetryCloud">Повторить подключение</button><button class="btn ghost" id="moSignOutRetry">Выйти</button></div></div>';
+ document.getElementById("moRetryCloud").onclick=()=>cloudLoadOrSeed(user);
+ document.getElementById("moSignOutRetry").onclick=async()=>{await moSupabase.auth.signOut();location.reload()};
+}
 async function cloudLoadOrSeed(user){
  moCloudUser=user;moCloudReady=false;cloudSetStatus("Синхронизация…");
- const {data:membership,error:memberError}=await moSupabase.rpc("mo_ensure_company");
- if(memberError){showCompanyGate(user,"Не удалось проверить компанию. Возможно, ещё не установлен SQL-модуль командного доступа: "+memberError.message);cloudSetStatus("Требуется настройка общей базы");return}
- const member=Array.isArray(membership)?membership[0]:membership;
- if(!member?.company_id){showCompanyGate(user);cloudSetStatus("Ожидает приглашения в компанию");return}
- moCompanyId=member.company_id;moCompanyRole=member.role;
- const {data,error}=await moSupabase.from("mo_app_state").select("state,updated_at").eq("company_id",moCompanyId).maybeSingle();
- if(error){showCompanyGate(user,"Не удалось прочитать общую базу: "+error.message);cloudSetStatus("Ошибка облака");return}
- if(data?.state&&typeof data.state==="object"){
-  db=Object.assign({products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{}},data.state);
-  moCloudUpdatedAt=data.updated_at||null;normalizeDatabase();localStorage.setItem(KEY,JSON.stringify(db));render();
- }else{
-  const stamp=new Date().toISOString();
-  const {error:upErr}=await moSupabase.from("mo_app_state").insert({user_id:user.id,company_id:moCompanyId,state:db,updated_at:stamp});
-  if(upErr){showCompanyGate(user,"Не удалось создать общую базу: "+upErr.message);cloudSetStatus("Ошибка облака");return}
-  moCloudUpdatedAt=stamp;
+ try{
+  const {data:membership,error:memberError}=await moSupabase.rpc("mo_ensure_company");
+  if(memberError){showCloudRetry(user,"Не удалось проверить подключение: "+memberError.message);cloudSetStatus("Ошибка подключения");return}
+  const member=Array.isArray(membership)?membership[0]:membership;
+  if(!member?.company_id){showCompanyGate(user);cloudSetStatus("Ожидает приглашения в компанию");return}
+  moCompanyId=member.company_id;moCompanyRole=member.role;
+  const {data,error}=await moSupabase.from("mo_app_state").select("state,updated_at").eq("company_id",moCompanyId).maybeSingle();
+  if(error){showCloudRetry(user,"Компания найдена, но не удалось загрузить общую базу: "+error.message);cloudSetStatus("Ошибка облака");return}
+  if(data?.state&&typeof data.state==="object"){
+   db=Object.assign({products:[],clients:[],batches:[],invoices:[],expenses:[],movements:[],settings:{}},data.state);
+   moCloudUpdatedAt=data.updated_at||null;normalizeDatabase();localStorage.setItem(KEY,JSON.stringify(db));render();
+  }else{
+   const stamp=new Date().toISOString();
+   const {error:upErr}=await moSupabase.from("mo_app_state").insert({user_id:user.id,company_id:moCompanyId,state:db,updated_at:stamp});
+   if(upErr){showCloudRetry(user,"Компания найдена, но не удалось инициализировать общую базу: "+upErr.message);cloudSetStatus("Ошибка облака");return}
+   moCloudUpdatedAt=stamp;
+  }
+  moCloudReady=true;moCloudDirty=false;document.getElementById("moCloudAuth")?.remove();applyRoleUI();render();cloudSetStatus("Облако синхронизировано");startCloudRefresh();
+ }catch(e){
+  console.warn("MOTOVICH cloud load",e);
+  showCloudRetry(user,e?.message||String(e)||"Не удалось загрузить общую базу. Проверь интернет и повтори подключение.");
+  cloudSetStatus("Ошибка подключения");
  }
- moCloudReady=true;moCloudDirty=false;document.getElementById("moCloudAuth")?.remove();applyRoleUI();render();cloudSetStatus("Облако синхронизировано");startCloudRefresh();
 }
 function scheduleCloudSave(){
  if(!moCloudReady||!moCloudUser||!moCompanyId)return;
@@ -659,6 +671,6 @@ function boot(){
 }
 boot();
 initCloud().catch(e=>{console.error("Cloud init",e);cloudSetStatus("Ошибка подключения")});
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261203-44").catch(()=>{}));
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261203-45").catch(()=>{}));
 })();
 </script></body></html>
